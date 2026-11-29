@@ -25,8 +25,9 @@
       var nm=(r[idx['name']]||'').trim();if(!nm)return;
       var posts=[];postCols.forEach(function(i){var v=(r[i]||'').trim();if(!v)return;
         if(isUrl(v))posts.push([H[i],v]);else if(/^sm/i.test(H[i]))posts.push([H[i],null])});
-      people.push({name:nm,mentor:(r[idx['mentor']]||'').trim(),mc:(r[idx['mentor country']]||'').trim(),ml:(r[idx['mentor linkedin']]||'').trim(),
-        country:(r[idx['country']]||'').trim(),off:hasStatus&&/^dis/i.test((r[idx['status']]||'').trim()),posts:posts});
+      var li=idx['linkedin']!==undefined?(r[idx['linkedin']]||''):(idx['mentee linkedin']!==undefined?(r[idx['mentee linkedin']]||''):'');
+      people.push({li:li.trim(),name:nm,mentor:(r[idx['mentor']]||'').trim(),mc:(r[idx['mentor country']]||'').trim(),ml:(r[idx['mentor linkedin']]||'').trim(),
+        country:(r[idx['country']]||'').trim(),st:hasStatus?(r[idx['status']]||'').trim():'',off:hasStatus&&/^(dis|withdr|remov)/i.test((r[idx['status']]||'').trim()),posts:posts});
     });
     if(!people.length)return;
     var order=[];people.forEach(function(p){if(order.indexOf(p.mentor)<0)order.push(p.mentor)});
@@ -34,21 +35,22 @@
     order.forEach(function(m){
       var mem=people.filter(function(p){return p.mentor===m});
       if(hasStatus)mem.sort(function(a,b){return (a.off?1:0)-(b.off?1:0)});
-      var mc=mem[0].mc,ml=mem.reduce(function(a,p){return a||p.ml},'')||(window.GK_MENTORS||{})[m]||'',mn=isUrl(ml)?'<a class="mli" href="'+esc(ml)+'" target="_blank" rel="noopener noreferrer" title="View '+esc(m)+' on LinkedIn">'+esc(m)+'</a>':esc(m);
+      var mc=mem.reduce(function(a,p){return a||p.mc},'')||(window.GK_MENTOR_COUNTRIES||{})[m]||'',ml=mem.reduce(function(a,p){return a||p.ml},'')||(window.GK_MENTORS||{})[m]||'',mn=isUrl(ml)?'<a class="mli" href="'+esc(ml)+'" target="_blank" rel="noopener noreferrer" title="View '+esc(m)+' on LinkedIn">'+esc(m)+'</a>':esc(m);
       html+='<div class="mentor-h"><div><small>Mentor</small><h3>'+mn+'</h3></div>'+(mc?'<span>📍 '+esc(mc)+'</span>':'')+'</div><div class="mgrid">';
       mem.forEach(function(p){
         if(p.off)off++;
-        var badge=hasStatus?(p.off?' <span class="badge b-off">Disengaged</span>':' <span class="badge b-on">Engaged</span>'):'';
+        var badge=(hasStatus&&p.st)?' <span class="badge '+(p.off?'b-off':'b-on')+'">'+esc(p.st)+'</span>':'';
         var w=p.posts.length?p.posts.map(function(x){npost+=x[1]?1:0;
           return x[1]?'<a class="wk" href="'+esc(x[1])+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc(p.name)+' — '+esc(x[0])+' LinkedIn post">'+esc(x[0])+'</a>':'<span class="wk done">'+esc(x[0])+' ✓</span>'}).join(''):'<span class="none">No submissions recorded</span>';
-        html+='<article class="mcard'+(p.off?' off':'')+'"><div class="mtop"><div class="av">'+esc(ini(p.name))+'</div><div><h4>'+esc(p.name)+badge+'</h4><small>'+(p.country?'📍 '+esc(p.country):'&nbsp;')+'</small></div></div><div class="wks">'+w+'</div></article>';
+        html+='<article class="mcard'+(p.off?' off':'')+'"><div class="mtop"><div class="av">'+esc(ini(p.name))+'</div><div><h4>'+(isUrl(p.li)?'<a class="mli" href="'+esc(p.li)+'" target="_blank" rel="noopener noreferrer" title="View '+esc(p.name)+' on LinkedIn">'+esc(p.name)+'</a>':esc(p.name))+badge+'</h4><small>'+(p.country?'📍 '+esc(p.country):'&nbsp;')+'</small></div></div><div class="wks">'+w+'</div></article>';
       });
       html+='</div>';
     });
     box.innerHTML=html;
     var sb=document.getElementById('statsbox');
     if(sb){var s=function(a,b){return '<div><b>'+a+'</b><span>'+b+'</span></div>'};
-      sb.innerHTML=hasStatus?s(people.length,'Mentees')+s(people.length-off,'Engaged')+s(off,'Disengaged')+s(order.length,'Mentors')+s(npost,'LinkedIn posts')
+      var pl={};people.forEach(function(p){if(p.st&&!p.off)pl[p.st]=1});var pk=Object.keys(pl),posLabel=pk.length===1?pk[0]:(pk.length?'Active':'Engaged');
+      sb.innerHTML=hasStatus?s(people.length,'Mentees')+s(people.length-off,posLabel)+(off?s(off,'Disengaged'):'')+s(order.length,'Mentors')+s(npost,'LinkedIn posts')
         :s(people.length,'Mentees featured')+s(order.length,'Mentors')+s(npost,'LinkedIn posts')}
   }).catch(function(){});
 })();
