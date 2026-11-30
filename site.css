@@ -184,3 +184,13 @@ p{color:var(--muted)}
 .mentor-h h3 .mli,.names b .mli{color:inherit;text-decoration:none;border-bottom:2px solid var(--sky);transition:.2s}
 .mentor-h h3 .mli::after,.names b .mli::after{content:"in";display:inline-block;margin-left:.45rem;font:800 .62rem var(--body);background:var(--blue);color:#fff;border-radius:4px;padding:1px 5px;vertical-align:middle;border-bottom:0}
 .mentor-h h3 .mli:hover,.names b .mli:hover{color:var(--blue);border-color:var(--blue)}
+
+.mtop h4 .mli{color:inherit;text-decoration:none;border-bottom:2px solid var(--sky);transition:.2s}
+.mtop h4 .mli:hover{color:var(--blue);border-color:var(--blue)}
+
+.partners{margin-top:1.6rem;background:#fff;border:1px solid var(--line);border-radius:16px;padding:1.2rem 1.4rem;text-align:center}
+.partners small{display:block;font:700 .7rem var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:.8rem}
+.plogos{display:flex;gap:2.6rem;justify-content:center;align-items:center;flex-wrap:wrap}
+.plogos a{display:inline-flex;align-items:center;transition:.2s;opacity:.92}.plogos a:hover{opacity:1;transform:translateY(-2px)}
+.plogos img{height:38px;width:auto;display:block}
+@media(max-width:600px){.plogos{gap:1.6rem}.plogos img{height:32px}}
