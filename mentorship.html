@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mentorship | GeoKloud Consulting</title><meta name="description" content="The GeoKloud GIS & Remote Sensing Internship and Mentorship Programme: free, 12 weeks, with every cohort's weekly work.">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css"><style>
+.pstats{margin-top:-2.4rem;position:relative;z-index:5}
+.pstats .row{background:#fff;border-radius:18px;box-shadow:0 18px 50px rgba(11,47,160,.16);display:grid;grid-template-columns:repeat(4,1fr);padding:1.5rem 1rem}
+.pstats .row div{padding:.2rem 1.3rem;border-right:1px solid #DCE4F5}.pstats .row div:last-child{border:0}
+.pstats b{display:block;font:800 2.2rem Manrope,"Segoe UI",system-ui,sans-serif;color:#0B2FA0;line-height:1.1}.pstats span{display:block;font-weight:600;font-size:.88rem;color:#061239}
+.ptypes{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem}
+.psteps{list-style:none;counter-reset:ps;display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem;margin-top:1.4rem}
+.psteps li{counter-increment:ps;border-left:4px solid #2DB7E3;padding-left:1rem}
+.psteps li::before{content:"Step " counter(ps);display:block;font:800 .9rem Manrope,"Segoe UI",system-ui,sans-serif;color:#1E6FD9;margin-bottom:.2rem}
+.partnerlogos{display:flex;gap:2.5rem;flex-wrap:wrap;align-items:center;margin-top:1.4rem}
+.partnerlogos a{display:flex;flex-direction:column;gap:.5rem;align-items:flex-start;text-decoration:none;background:#fff;border:1.5px solid #DCE4F5;border-radius:16px;padding:1.2rem 1.6rem;transition:.2s}
+.partnerlogos a:hover{border-color:#1E6FD9;transform:translateY(-3px)}
+.partnerlogos img{height:34px;width:auto;display:block}.partnerlogos small{color:#4B5B7A;font-size:.8rem;font-weight:600}
+.pform{background:#fff;border:1.5px solid #DCE4F5;border-radius:18px;padding:1.8rem;display:grid;gap:1rem;text-align:left}
+.pform .two{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.pform label{display:grid;gap:.35rem;font-size:.82rem;font-weight:700;color:#061239}
+.pform input,.pform select,.pform textarea{font:400 .95rem Inter,"Segoe UI",system-ui,sans-serif;padding:.75rem .9rem;border:1.5px solid #DCE4F5;border-radius:10px;background:#F5F8FF;color:#061239;width:100%}
+.pform input:focus,.pform select:focus,.pform textarea:focus{outline:3px solid #7FD6F2;border-color:#1E6FD9;background:#fff}
+.pform textarea{min-height:130px;resize:vertical}.pform small{color:#4B5B7A}
+@media(max-width:900px){.ptypes,.psteps{grid-template-columns:1fr 1fr}.pstats .row{grid-template-columns:1fr 1fr;gap:1rem 0}.pstats .row div:nth-child(2){border-right:0}}
+@media(max-width:600px){.ptypes,.psteps,.pform .two{grid-template-columns:1fr}}
+</style><style>
+.cohortcards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4rem}
+.ccard{background:#fff;border:1.5px solid #DCE4F5;border-radius:18px;padding:1.8rem;display:flex;flex-direction:column;gap:.5rem;text-decoration:none;transition:.25s}
+.ccard:hover{transform:translateY(-4px);border-color:#1E6FD9;box-shadow:0 14px 34px rgba(30,111,217,.14)}
+.ccard .big{font:800 3rem Manrope,"Segoe UI",system-ui,sans-serif;color:#1E6FD9;line-height:1}
+.ccard h3{font-size:1.3rem}.ccard p{font-size:.93rem;color:#4B5B7A}.ccard .go{margin-top:auto;padding-top:.6rem;font-weight:700;color:#1E6FD9}
+.cbadge{align-self:flex-start;font:700 .68rem Inter,"Segoe UI",system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;border-radius:100px;padding:3px 11px}
+.cb-done{background:#E4E8F2;color:#55627F}.cb-live{background:#DDF6EA;color:#0B7A47}.cb-next{background:#E3F2FB;color:#0A6E9C}
+.ccard.next{border-style:dashed;background:linear-gradient(135deg,#F5F8FF,#fff)}
+@media(max-width:900px){.cohortcards{grid-template-columns:1fr}}
+</style></head><body><header class="site-nav"><div class="wrap nav-in">
+<a class="brand" href="index.html"><img src="logo.png" alt="GeoKloud Consulting logo" width="40" height="40"><span>Geo<span class="k">Kloud</span></span></a>
+<button class="burger" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+<ul class="menu"><li class=""><a href="index.html">Home</a></li><li class="has-sub"><button class="dd" type="button" aria-haspopup="true" aria-expanded="false">About</button><ul class="sub"><li><a href="about.html">Our Story</a></li><li><a href="partner.html">Partner with Us</a></li><li><a href="donate.html">Donate</a></li><li><a href="faq.html">FAQ</a></li></ul></li><li class="has-sub active"><button class="dd" type="button" aria-haspopup="true" aria-expanded="false">Services</button><ul class="sub"><li><a href="academy.html">Training</a></li><li><a href="mentorship.html">Mentorship</a></li><li><a href="consulting.html">Consulting</a></li></ul></li><li class="has-sub"><button class="dd" type="button" aria-haspopup="true" aria-expanded="false">Blog</button><ul class="sub"><li><a href="news.html">News</a></li><li><a href="success-stories.html">Success Stories</a></li></ul></li><li><a class="nav-cta" href="index.html#contact">Watch Out</a></li></ul></div></header><section class="page-hero"><div class="wrap"><div class="eyebrow">Mentorship</div><h1>GIS &amp; Remote Sensing Mentorship Programme</h1><p>A free, 12-week programme where learners build real GIS skills with a mentor, and share their work every week.</p></div></section>
+<section class="sec"><div class="wrap split">
+<div><div class="eyebrow">About the programme</div><h2>Learn by doing, then give back.</h2>
+<p>Our GIS and Remote Sensing Internship &amp; Mentorship Programme is free and runs for 12 weeks. Each intern joins one virtual meeting a week with their mentor, completes the assigned tasks and shares a weekly LinkedIn post about what they learned.</p>
+<p style="margin-top:.8rem">After the training, interns are invited to mentor the next cohort. That peer-to-peer loop keeps the programme free and sustainable, and it is why several of our Cohort 1 graduates now mentor Cohort 2.</p></div>
+<div class="card"><h3 style="margin-bottom:1rem">How a week works</h3>
+<ol class="psteps" style="grid-template-columns:1fr;margin-top:0;gap:1.1rem">
+<li><h3>Meet your mentor</h3><p>One virtual meeting every week.</p></li>
+<li><h3>Complete the tasks</h3><p>Hands-on GIS and remote sensing work, step by step.</p></li>
+<li><h3>Share your learning</h3><p>A weekly LinkedIn post, collected on our cohort pages.</p></li></ol></div></div></section>
+<section class="sec alt"><div class="wrap"><div class="sec-head"><div class="eyebrow">Our cohorts</div><h2>See the work, cohort by cohort.</h2><p class="lead">Open a cohort to read the tasks and posts our mentees shared, week by week, grouped by mentor.</p></div>
+<div class="cohortcards">
+<a class="ccard" href="blog-cohort-1.html"><span class="cbadge cb-done">Complete</span><div class="big">1</div><h3>Cohort 1</h3><p>Our first cohort of 23 interns. Read the weekly work, social media tasks and capstone projects our first mentees produced.</p><span class="go">View Cohort 1 →</span></a>
+<a class="ccard" href="blog-cohort-2.html"><span class="cbadge cb-live">In progress</span><div class="big">2</div><h3>Cohort 2</h3><p>29 mentees and 9 mentors building their skills right now. Follow the work as it comes in, week by week.</p><span class="go">View Cohort 2 →</span></a>
+<a class="ccard next" href="index.html#contact"><span class="cbadge cb-next">Watch out</span><div class="big">3</div><h3>Cohort 3</h3><p>The next cohort is coming. Follow us on LinkedIn and YouTube to be the first to know when it opens.</p><span class="go">Watch Out →</span></a></div></div></section>
+<footer class="site-footer"><div class="wrap">
+<div class="f-top"><div><a class="brand" href="index.html"><img src="logo.png" alt="" width="40" height="40"><span>Geo<span class="k">Kloud</span></span></a>
+<p style="color:rgba(255,255,255,.6);max-width:280px">Making technology education, practical experience and professional development more accessible, worldwide.</p></div>
+<div><h4>Services</h4><ul><li><a href="academy.html">Training</a></li><li><a href="mentorship.html">Mentorship</a></li><li><a href="consulting.html">Consulting</a></li><li><a href="courses.html">Online courses</a></li></ul></div>
+<div><h4>Explore</h4><ul><li><a href="about.html">About</a></li><li><a href="faq.html">FAQ</a></li><li><a href="news.html">News</a></li><li><a href="success-stories.html">Success stories</a></li><li><a href="partner.html">Partner with us</a></li><li><a href="donate.html">Donate</a></li><li><a href="index.html#contact">Watch out</a></li></ul></div>
+<div><h4>Connect</h4><ul><li><a href="https://www.linkedin.com/company/geokloud-consulting" target="_blank" rel="noopener noreferrer">LinkedIn</a></li><li><a href="https://www.youtube.com/@GeoKloudAcademy" target="_blank" rel="noopener noreferrer">YouTube</a></li><li><a href="https://wa.me/2347070843632" target="_blank" rel="noopener noreferrer">WhatsApp</a></li><li><a href="mailto:geokloudconsulting@gmail.com">geokloudconsulting@gmail.com</a></li></ul></div></div>
+<div class="f-bot"><span>© 2026 GeoKloud Consulting. All rights reserved.</span>
+<div class="soc"><a href="https://www.linkedin.com/company/geokloud-consulting" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a><a href="https://www.youtube.com/@GeoKloudAcademy" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a><a href="https://wa.me/2347070843632" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></a></div></div>
+</div></footer><script src="site.js"></script></body></html>
