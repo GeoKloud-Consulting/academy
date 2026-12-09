@@ -41,7 +41,34 @@ section{padding:2.5rem 0;border-top:1px solid var(--line);margin-top:2rem}
 .steps p{color:var(--muted);margin:0}
 footer{padding:2rem 0 3rem;color:var(--muted);font-size:.92rem;border-top:1px solid var(--line)}
 @media(max-width:760px){.steps{grid-template-columns:1fr}nav a{margin:0 1rem 0 0}}
-</style>
+
+.vhead{margin-top:2.5rem}.vhead p{color:var(--muted)}
+.vfilters{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0}
+.vfilters:empty{display:none}
+.vfilters button{font:600 .82rem var(--body);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:100px;padding:.4rem 1rem;cursor:pointer}
+.vfilters button:hover{border-color:var(--accent)}.vfilters button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-top:1rem}
+.vcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column;transition:transform .2s,border-color .2s,box-shadow .2s}
+.vcard:hover,.vcard:focus-visible{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 12px 28px rgba(11,47,160,.14)}
+.vthumb{position:relative;aspect-ratio:16/9;background:#0b1530;overflow:hidden}
+.vthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vplay{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(transparent 55%,rgba(0,0,0,.35))}
+.vplay::before{content:"";width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.vplay::after{content:"";position:absolute;border-style:solid;border-width:10px 0 10px 17px;border-color:transparent transparent transparent #0B2FA0;margin-left:4px}
+.vbody{padding:1rem 1.1rem 1.2rem;display:flex;flex-direction:column;gap:.35rem}
+.vbody h3{font-size:1.02rem;line-height:1.35}.vbody p{font-size:.88rem;color:var(--muted);margin:0}
+.vcat{font:700 .68rem var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.vempty{background:var(--surface);border:1px dashed var(--line);border-radius:14px;padding:1.6rem;margin-top:1rem}
+.vempty p{margin:0 0 .8rem;color:var(--muted)}
+.vmodal{position:fixed;inset:0;background:rgba(6,18,57,.86);z-index:300;display:grid;place-items:center;padding:1rem}
+.vmodal[hidden]{display:none}
+.vdialog{width:min(960px,100%);position:relative}
+.vframe{aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.vframe iframe{width:100%;height:100%;border:0;display:block}
+.vclose{position:absolute;right:0;top:-2.6rem;background:none;border:0;color:#fff;font-size:2rem;line-height:1;cursor:pointer;padding:.2rem .6rem}
+.vcap{color:#fff;margin-top:.7rem;font-size:.92rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center}.vcap a{color:#9BE7FF}
+@media(max-width:900px){.vgrid{grid-template-columns:1fr 1fr}}@media(max-width:600px){.vgrid{grid-template-columns:1fr}}
+nav[aria-label="Main"]{display:flex;flex-wrap:wrap;gap:.3rem 0;max-width:100%}</style>
 </head>
 <body>
 <div class="wrap">
@@ -69,6 +96,13 @@ footer{padding:2rem 0 3rem;color:var(--muted);font-size:.92rem;border-top:1px so
       <a class="btn" href="https://www.linkedin.com/company/geokloud-consulting" target="_blank" rel="noopener noreferrer">Follow on LinkedIn</a>
     </article>
   </div>
+  <section id="videos" class="vhead">
+    <h2>Video lessons</h2>
+    <p>Watch our free lessons on YouTube. Tap a video to play it right here.</p>
+    <div class="vfilters" id="vfilters"></div>
+    <div class="vgrid" id="vgrid" hidden></div>
+    <div class="vempty" id="vempty"><p>Video lessons are on their way. In the meantime, you can find our videos on our YouTube channel.</p><a class="btn" href="https://www.youtube.com/@GeoKloudAcademy" target="_blank" rel="noopener noreferrer">Visit our YouTube channel</a></div>
+  </section>
   <section>
     <h2>How it works</h2>
     <ol class="steps">
@@ -80,5 +114,5 @@ footer{padding:2rem 0 3rem;color:var(--muted);font-size:.92rem;border-top:1px so
 </main>
 <footer>&copy; 2026 GeoKloud Consulting. Questions? <a href="mailto:geokloudconsulting@gmail.com">geokloudconsulting@gmail.com</a></footer>
 </div>
-</body>
+<script src="config.js"></script><script src="videos.js"></script></body>
 </html>
