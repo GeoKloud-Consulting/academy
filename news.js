@@ -11,7 +11,11 @@
     var t=Date.parse(d);if(!isNaN(t)){var x=new Date(t);return x.getDate()+' '+MON[x.getMonth()]+' '+x.getFullYear()}return d}
   function okLink(u){return /^https?:\/\//i.test(u)||/^[\w\-.\/]+\.html(#[\w\-]*)?$/.test(u)}
   function card(it){
-    var img=/^https:\/\//i.test(it.image)?'<img src="'+esc(it.image)+'" alt="" loading="lazy">':'';
+    function pic(u){u=(u||'').trim();if(!u)return '';
+    if(/drive\.google\.com|drive\.usercontent\.google\.com|docs\.google\.com/i.test(u)){var m=/\/d\/([\w-]+)/.exec(u)||/[?&]id=([\w-]+)/.exec(u);if(m)return 'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1000'}
+    if(/^https:\/\//i.test(u))return u;
+    if(/^[\w\-.\/]+\.(jpe?g|png|webp|gif)$/i.test(u))return u;return ''}
+    var ps=pic(it.image),img=ps?'<img src="'+esc(ps)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'';
     var ext=/^https?:/i.test(it.link),more=okLink(it.link)?'<a class="nmore" href="'+esc(it.link)+'"'+(ext?' target="_blank" rel="noopener noreferrer"':'')+'>Read more \u2192</a>':'';
     return '<article class="ncard" data-cat="'+esc(it.category)+'">'+img+'<div class="nbody"><div class="nmeta">'+(it.category?'<span class="ncat">'+esc(it.category)+'</span>':'')+(it.date?'<span>'+esc(fmt(it.date))+'</span>':'')+'</div><h3>'+esc(it.title)+'</h3><p>'+esc(it.summary).replace(/\n/g,'<br>')+'</p>'+more+'</article>'.replace('</article>','</div></article>')}
   function render(items){
