@@ -1,4 +1,22 @@
 (function(){
+  /* ---- fast loading: show the last saved sheet instantly, refresh quietly; shimmer instead of stale content ---- */
+  (function(){if(document.getElementById('gk-wait-css'))return;var s=document.createElement('style');s.id='gk-wait-css';
+    s.textContent='.gk-wait{position:relative;min-height:var(--gkh,240px)}.gk-wait>*{visibility:hidden}.gk-wait::before{content:"";position:absolute;inset:0;border-radius:14px;background:linear-gradient(90deg,#eaf0fb 25%,#f6f9ff 40%,#eaf0fb 60%);background-size:300% 100%;animation:gkshim 1.3s ease-in-out infinite}@keyframes gkshim{0%{background-position:100% 0}100%{background-position:0 0}}@media (prefers-reduced-motion:reduce){.gk-wait::before{animation:none}}';
+    document.head.appendChild(s)})();
+  function gkHash(s){var x=0;for(var i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return x}
+  function gkLoad(key,url,apply,onFail,skel){
+    var ck='gk:'+key+':'+gkHash(url),cached=null,shown=false,finished=false;
+    try{cached=localStorage.getItem(ck)}catch(e){}
+    if(cached){try{shown=!!apply(cached)}catch(e){}}
+    if(!shown&&skel)skel(true);
+    var timer=setTimeout(function(){if(finished)return;finished=true;if(skel)skel(false);if(!shown&&onFail)onFail()},8000);
+    fetch(url+(url.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+      clearTimeout(timer);finished=true;var ok=shown;
+      if(t!==cached){ok=false;try{ok=!!apply(t)}catch(e){}if(ok){shown=true;try{localStorage.setItem(ck,t)}catch(e){}}}
+      if(skel)skel(false);if(!ok&&onFail)onFail();
+    }).catch(function(){clearTimeout(timer);if(!finished){finished=true;if(skel)skel(false);if(!shown&&onFail)onFail()}});
+  }
+
   var sec=document.getElementById('videos');if(!sec)return;
   var grid=document.getElementById('vgrid'),filt=document.getElementById('vfilters'),empty=document.getElementById('vempty');
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -36,7 +54,7 @@
       else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);f='';rows.push(row);row=[]}else f+=c}
     if(f!==''||row.length){row.push(f);rows.push(row)}return rows}
   var url=(window.GK_SHEETS||{}).videos;if(!url)return;
-  fetch(url+(url.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+  function apply(t){
     var rows=parse(t).filter(function(r){return r.join('').trim()!==''});if(rows.length<2)return;
     var H=rows[0].map(function(h){return h.trim().toLowerCase()});
     function col(){for(var a=0;a<arguments.length;a++){var i=H.indexOf(arguments[a]);if(i>-1)return i}return -1}
@@ -44,6 +62,7 @@
     if(iL<0)return;
     var items=rows.slice(1).map(function(r){var g=function(i){return i<0?'':(r[i]||'').trim()},id=vid(g(iL));
       return id?{id:id,title:g(iT)||'Video lesson',category:g(iC),description:g(iD)}:null}).filter(Boolean);
-    if(items.length)render(items);
-  }).catch(function(){});
+    if(items.length){render(items);return true}
+  }
+  gkLoad('videos',url,apply,null,function(on){if(on){empty.hidden=true;grid.hidden=false;grid.style.setProperty('--gkh','260px');grid.innerHTML='<div></div>';grid.classList.add('gk-wait')}else{grid.classList.remove('gk-wait');if(!grid.querySelector('.vcard')){grid.hidden=true;grid.innerHTML='';empty.hidden=false}}});
 })();

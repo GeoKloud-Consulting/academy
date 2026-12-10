@@ -1,4 +1,22 @@
 (function(){
+  /* ---- fast loading: show the last saved sheet instantly, refresh quietly; shimmer instead of stale content ---- */
+  (function(){if(document.getElementById('gk-wait-css'))return;var s=document.createElement('style');s.id='gk-wait-css';
+    s.textContent='.gk-wait{position:relative;min-height:var(--gkh,240px)}.gk-wait>*{visibility:hidden}.gk-wait::before{content:"";position:absolute;inset:0;border-radius:14px;background:linear-gradient(90deg,#eaf0fb 25%,#f6f9ff 40%,#eaf0fb 60%);background-size:300% 100%;animation:gkshim 1.3s ease-in-out infinite}@keyframes gkshim{0%{background-position:100% 0}100%{background-position:0 0}}@media (prefers-reduced-motion:reduce){.gk-wait::before{animation:none}}';
+    document.head.appendChild(s)})();
+  function gkHash(s){var x=0;for(var i=0;i<s.length;i++)x=(x*31+s.charCodeAt(i))|0;return x}
+  function gkLoad(key,url,apply,onFail,skel){
+    var ck='gk:'+key+':'+gkHash(url),cached=null,shown=false,finished=false;
+    try{cached=localStorage.getItem(ck)}catch(e){}
+    if(cached){try{shown=!!apply(cached)}catch(e){}}
+    if(!shown&&skel)skel(true);
+    var timer=setTimeout(function(){if(finished)return;finished=true;if(skel)skel(false);if(!shown&&onFail)onFail()},8000);
+    fetch(url+(url.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+      clearTimeout(timer);finished=true;var ok=shown;
+      if(t!==cached){ok=false;try{ok=!!apply(t)}catch(e){}if(ok){shown=true;try{localStorage.setItem(ck,t)}catch(e){}}}
+      if(skel)skel(false);if(!ok&&onFail)onFail();
+    }).catch(function(){clearTimeout(timer);if(!finished){finished=true;if(skel)skel(false);if(!shown&&onFail)onFail()}});
+  }
+
   var box=document.getElementById('cards');if(!box)return;
   var n=box.dataset.cohort,cfg=window.GK_SHEETS||{},url=cfg['cohort'+n];if(!url)return;
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
@@ -15,7 +33,7 @@
   }
   function ini(nm){var w=nm.trim().split(/\s+/);return ((w[0]||'')[0]||'').toUpperCase()+((w[w.length-1]||'')[0]||'').toUpperCase()}
   function isUrl(v){return /^https?:\/\//i.test(v)}
-  fetch(url+(url.indexOf('?')>-1?'&':'?')+'t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+  function apply(t){
     var rows=parse(t).filter(function(r){return r.join('').trim()!==''});if(rows.length<2)return;
     var H=rows[0].map(function(h){return h.trim()}),idx={};H.forEach(function(h,i){idx[h.toLowerCase()]=i});
     if(idx['name']===undefined||idx['mentor']===undefined)return;
@@ -52,5 +70,6 @@
       var pl={};people.forEach(function(p){if(p.st&&!p.off)pl[p.st]=1});var pk=Object.keys(pl),posLabel=pk.length===1?pk[0]:(pk.length?'Active':'Engaged');
       sb.innerHTML=hasStatus?s(people.length,'Mentees')+s(people.length-off,posLabel)+(off?s(off,'Disengaged'):'')+s(order.length,'Mentors')+s(npost,'LinkedIn posts')
         :s(people.length,'Mentees featured')+s(order.length,'Mentors')+s(npost,'LinkedIn posts')}
-  }).catch(function(){});
+  return true}
+  gkLoad('cohort'+n,url,apply,null,function(on){[box,document.getElementById('statsbox')].forEach(function(e){if(!e)return;e.style.setProperty('--gkh',e.id==='statsbox'?'96px':'420px');e.classList.toggle('gk-wait',on)})});
 })();
