@@ -1,14 +1,28 @@
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
 <title>Online Certificate Courses | GeoKloud Consulting</title>
-<meta name="description" content="Self-paced online certificate courses from GeoKloud Consulting. Learn, pass the quizzes, and earn a certificate of completion.">
-<link rel="icon" type="image/png" href="logo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta content="#0B2FA0" name="theme-color"/>
+<link href="https://geokloud-consulting.github.io/academy/courses.html" rel="canonical"/>
+<meta content="website" property="og:type"/>
+<meta content="GeoKloud Consulting" property="og:site_name"/>
+<meta content="Online Certificate Courses | GeoKloud Consulting" property="og:title"/>
+<meta content="Self-paced online certificate courses from GeoKloud Consulting. Learn, pass the quizzes, and earn a certificate of completion." property="og:description"/>
+<meta content="https://geokloud-consulting.github.io/academy/courses.html" property="og:url"/>
+<meta content="https://geokloud-consulting.github.io/academy/logo.png" property="og:image"/>
+<meta content="GeoKloud Consulting logo" property="og:image:alt"/>
+<meta content="summary" name="twitter:card"/>
+<meta content="Online Certificate Courses | GeoKloud Consulting" name="twitter:title"/>
+<meta content="Self-paced online certificate courses from GeoKloud Consulting. Learn, pass the quizzes, and earn a certificate of completion." name="twitter:description"/>
+<meta content="https://geokloud-consulting.github.io/academy/logo.png" name="twitter:image"/>
+<meta content="Self-paced online certificate courses from GeoKloud Consulting. Learn, pass the quizzes, and earn a certificate of completion." name="description"/>
+<link href="logo.png" rel="icon" type="image/png"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
 <style>
 :root{--bg:#F5F7FA;--surface:#fff;--ink:#061239;--muted:#4B5B7A;--line:#D5DDEB;--accent:#0B2FA0;--accent-ink:#fff;--cyan:#2DB7E3;--head:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--body:"Inter","Segoe UI",system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#061239;--surface:#0c1f55;--ink:#E8EEFF;--muted:#9FB1D9;--line:#1F357A;--accent:#2DB7E3;--accent-ink:#061239}}
@@ -68,51 +82,80 @@ footer{padding:2rem 0 3rem;color:var(--muted);font-size:.92rem;border-top:1px so
 .vclose{position:absolute;right:0;top:-2.6rem;background:none;border:0;color:#fff;font-size:2rem;line-height:1;cursor:pointer;padding:.2rem .6rem}
 .vcap{color:#fff;margin-top:.7rem;font-size:.92rem;display:flex;gap:1rem;flex-wrap:wrap;align-items:center}.vcap a{color:#9BE7FF}
 @media(max-width:900px){.vgrid{grid-template-columns:1fr 1fr}}@media(max-width:600px){.vgrid{grid-template-columns:1fr}}
-nav[aria-label="Main"]{display:flex;flex-wrap:wrap;gap:.3rem 0;max-width:100%}</style>
+nav[aria-label="Main"]{display:flex;flex-wrap:wrap;gap:.3rem 0;max-width:100%}
+/* Navigation colour lock: match the main GeoKloud menu in both light and dark system modes. */
+.site-nav,.site-nav .menu,.site-nav .sub{color:#0A1A3F!important}
+.site-nav{background:rgba(255,255,255,.97)!important;border-bottom:1px solid #DCE4F5!important}
+.site-nav .brand{color:#0A1A3F!important}
+.site-nav .menu a,.site-nav .menu button.dd,.site-nav .sub a{color:#0A1A3F!important}
+.site-nav .menu a:hover,.site-nav .menu button.dd:hover,.site-nav .menu li.active>a,.site-nav .menu li.active>button,.site-nav .sub a:hover{color:#1E6FD9!important;background:#F5F8FF!important}
+.site-nav .sub{background:#fff!important;border-color:#DCE4F5!important}
+.site-nav .burger span{background:#061239!important}
+/* Shared primary navigation (matches the main GeoKloud website) */
+.site-nav{position:sticky;top:0;z-index:100;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.site-nav .nav-in{max-width:1160px;margin:0 auto;padding:0 5vw;display:flex;align-items:center;justify-content:space-between;height:70px;gap:1rem}
+.site-nav .brand{display:inline-flex;align-items:center;gap:.6rem;text-decoration:none;font:800 1.25rem var(--head);color:var(--ink);white-space:nowrap}
+.site-nav .brand img{width:40px;height:40px;border-radius:50%;display:block;object-fit:cover}
+.site-nav .brand .k{color:#1E6FD9}
+.site-nav .menu{display:flex;align-items:center;gap:.25rem;list-style:none;margin:0;padding:0}
+.site-nav .menu>li{position:relative}
+.site-nav .menu a,.site-nav .menu button.dd{font:600 .92rem var(--body);color:var(--ink);text-decoration:none;background:none;border:0;cursor:pointer;padding:.6rem .85rem;border-radius:8px;display:inline-flex;align-items:center;gap:.3rem;margin:0}
+.site-nav .menu a:hover,.site-nav .menu button.dd:hover,.site-nav .menu li.active>a,.site-nav .menu li.active>button{color:#1E6FD9;background:#F5F8FF}
+.site-nav .menu button.dd::after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px)}
+.site-nav .sub{position:absolute;top:100%;left:0;min-width:210px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(11,47,160,.14);padding:.4rem;list-style:none;display:none;margin:0}
+.site-nav .menu li:hover>.sub,.site-nav .menu li:focus-within>.sub,.site-nav .menu li.open>.sub{display:block}
+.site-nav .sub a{display:block;width:100%;padding:.6rem .8rem;font-weight:500}
+.site-nav .burger{display:none;background:none;border:0;cursor:pointer;padding:.5rem}
+.site-nav .burger span{display:block;width:24px;height:2px;background:#061239;margin:5px 0;border-radius:2px}
+@media(max-width:900px){.site-nav .burger{display:block}.site-nav .menu{display:none;position:absolute;top:70px;left:0;right:0;background:#fff;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;padding:.8rem 5vw 1.2rem;gap:0;box-shadow:0 14px 30px rgba(0,0,0,.08)}.site-nav .menu.show{display:flex}.site-nav .menu a,.site-nav .menu button.dd{width:100%;justify-content:space-between;padding:.8rem .4rem}.site-nav .sub{position:static;box-shadow:none;border:0;padding:0 0 0 .8rem;display:none}.site-nav .menu li:hover>.sub{display:none}.site-nav .menu li.open>.sub{display:block}}
+
+.skip-link{position:absolute;left:1rem;top:-5rem;z-index:1000;background:#fff;color:#061239;padding:.75rem 1rem;border-radius:0 0 10px 10px;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.16)}.skip-link:focus{top:0}
+</style>
 </head>
-<body>
+<body><a class="skip-link" href="#main-content">Skip to content</a>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <div class="wrap">
-<header class="top">
-  <a class="brand" href="index.html"><img src="logo.png" alt="GeoKloud Consulting logo" width="38" height="38"><span>Geo<span class="k">Kloud</span></span></a>
-  <nav aria-label="Main"><a href="index.html">Home</a><a href="about.html">About</a><a href="academy.html">Skill Acquisition Programme</a><a href="mentorship.html">Mentorship</a><a href="consulting.html">Consulting</a><a href="partner.html">Partner</a><a href="news.html">Blog</a></nav>
-</header>
-<main>
-  <div class="hero">
-    <h1>Online certificate courses</h1>
-    <p class="lede">Short, practical courses you can take at your own pace. Pass the section quizzes and earn a GeoKloud certificate of completion.</p>
-  </div>
-  <div class="grid">
-    <article class="card">
-      <span class="tag">GIS &amp; Remote Sensing</span>
-      <h3>Introduction to Image Classification</h3>
-      <p>Learn how satellite imagery becomes a land cover map, and how to choose the right classification technique for your question.</p>
-      <div class="chips"><span>3 modules</span><span>3 quizzes</span><span>Optional practical</span><span>Certificate</span></div>
-      <a class="btn" href="course-image-classification.html">View course</a>
-    </article>
-    <article class="card soon">
-      <span class="tag">Coming soon</span>
-      <h3>More courses on the way</h3>
-      <p>We are building more certificate courses. Follow us to hear first when a new one opens.</p>
-      <a class="btn" href="https://www.linkedin.com/company/geokloud-consulting" target="_blank" rel="noopener noreferrer">Follow on LinkedIn</a>
-    </article>
-  </div>
-  <section id="videos" class="vhead">
-    <h2>Video lessons</h2>
-    <p>Watch our free lessons on YouTube. Tap a video to play it right here.</p>
-    <div class="vfilters" id="vfilters"></div>
-    <div class="vgrid" id="vgrid" hidden></div>
-    <div class="vempty" id="vempty"><p>Video lessons are on their way. In the meantime, you can find our videos on our YouTube channel.</p><a class="btn" href="https://www.youtube.com/@GeoKloudAcademy" target="_blank" rel="noopener noreferrer">Visit our YouTube channel</a></div>
-  </section>
-  <section>
-    <h2>How it works</h2>
-    <ol class="steps">
-      <li><h3>Learn</h3><p>Work through each module at your own pace.</p></li>
-      <li><h3>Take the quizzes</h3><p>Pass every section quiz. You can retake them, and your best score counts.</p></li>
-      <li><h3>Get your certificate</h3><p>Pass all sections and we issue your certificate of completion.</p></li>
-    </ol>
-  </section>
-</main>
-<footer>&copy; 2026 GeoKloud Consulting. Questions? <a href="mailto:geokloudconsulting@gmail.com">geokloudconsulting@gmail.com</a></footer>
+<header class="site-nav"><div class="wrap nav-in">
+<a class="brand" href="index.html"><img alt="GeoKloud Consulting logo" height="40" src="logo.png" width="40"/><span>Geo<span class="k">Kloud</span></span></a>
+<button aria-controls="primary-navigation" aria-expanded="false" aria-label="Open navigation menu" class="burger"><span></span><span></span><span></span></button>
+<ul class="menu" id="primary-navigation"><li><a href="index.html">Home</a></li><li><button aria-expanded="false" aria-haspopup="true" class="dd" type="button">About</button><ul class="sub"><li><a href="about.html">Our Story</a></li><li><a href="team.html">Meet the Team</a></li><li><a href="faq.html">FAQ</a></li></ul></li><li class="has-sub active"><button aria-expanded="false" aria-haspopup="true" class="dd" type="button">Services</button><ul class="sub"><li><a href="academy.html">Skill Acquisition Programme</a></li><li><a href="mentorship.html">Mentorship</a></li><li class="active"><a aria-current="page" href="courses.html">Courses</a></li><li><a href="consulting.html">Consulting</a></li></ul></li><li><button aria-expanded="false" aria-haspopup="true" class="dd" type="button">Partner</button><ul class="sub"><li><a href="partner.html">Partner with Us</a></li><li><a href="donate.html">Donate</a></li></ul></li><li><button aria-expanded="false" aria-haspopup="true" class="dd" type="button">Blog</button><ul class="sub"><li><a href="news.html">News</a></li><li><a href="success-stories.html">Success Stories</a></li></ul></li></ul></div></header>
+<main id="main-content">
+<div class="hero">
+<h1>Online certificate courses</h1>
+<p class="lede">Short, practical courses you can take at your own pace. Pass the section quizzes and earn a GeoKloud certificate of completion.</p>
 </div>
-<script src="config.js"></script><script src="videos.js"></script></body>
+<div class="grid">
+<article class="card">
+<span class="tag">GIS &amp; Remote Sensing</span>
+<h3>Introduction to Image Classification</h3>
+<p>Learn how satellite imagery becomes a land cover map, and how to choose the right classification technique for your question.</p>
+<div class="chips"><span>3 modules</span><span>3 quizzes</span><span>Optional practical</span><span>Certificate</span></div>
+<a class="btn" href="course-image-classification.html">View course</a>
+</article>
+<article class="card soon">
+<span class="tag">Coming soon</span>
+<h3>More courses on the way</h3>
+<p>We are building more certificate courses. Follow us to hear first when a new one opens.</p>
+<a class="btn" href="https://www.linkedin.com/company/geokloud-consulting" rel="noopener noreferrer" target="_blank">Follow on LinkedIn</a>
+</article>
+</div>
+<section class="vhead" id="videos">
+<h2>Video lessons</h2>
+<p>Watch our free lessons on YouTube. Tap a video to play it right here.</p>
+<div class="vfilters" id="vfilters"></div>
+<div class="vgrid" hidden="" id="vgrid"></div>
+<div class="vempty" id="vempty"><p>Video lessons are on their way. In the meantime, you can find our videos on our YouTube channel.</p><a class="btn" href="https://www.youtube.com/@GeoKloudAcademy" rel="noopener noreferrer" target="_blank">Visit our YouTube channel</a></div>
+</section>
+<section>
+<h2>How it works</h2>
+<ol class="steps">
+<li><h3>Learn</h3><p>Work through each module at your own pace.</p></li>
+<li><h3>Take the quizzes</h3><p>Pass every section quiz. You can retake them, and your best score counts.</p></li>
+<li><h3>Get your certificate</h3><p>Pass all sections and we issue your certificate of completion.</p></li>
+</ol>
+</section>
+</main>
+<footer>© 2026 GeoKloud Consulting. Questions? <a href="mailto:geokloudconsulting@gmail.com">geokloudconsulting@gmail.com</a></footer>
+</div>
+<script src="config.js"></script><script src="videos.js"></script><script src="site.js"></script></body>
 </html>
