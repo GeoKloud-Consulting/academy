@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://geokloud-consulting.github.io/academy/sitemap.xml
+Sitemap: https://geokloudconsulting.com/sitemap.xml
