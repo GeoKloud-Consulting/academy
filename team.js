@@ -19,12 +19,24 @@
 
   var box=document.getElementById('team');if(!box)return;
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-  function ini(n){var w=n.trim().split(/\s+/);return ((w[0]||'')[0]||'').toUpperCase()+((w[w.length-1]||'')[0]||'').toUpperCase()}
-  function pic(u){u=(u||'').trim();if(!u)return '';
-    if(/drive\.google\.com|drive\.usercontent\.google\.com|docs\.google\.com/i.test(u)){var m=/\/d\/([\w-]+)/.exec(u)||/[?&]id=([\w-]+)/.exec(u);if(m)return 'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1000'}
-    if(/^https:\/\//i.test(u))return u;
-    if(/^[\w\-.\/]+\.(jpe?g|png|webp|gif)$/i.test(u))return u;return ''}
-  var uid=0;
+function pic(u){
+  u=(u||'').trim();
+  if(!u)return '';
+
+  if(/drive\.google\.com|drive\.usercontent\.google\.com|docs\.google\.com/i.test(u)){
+    var m=/\/d\/([\w-]+)/.exec(u)||/[?&]id=([\w-]+)/.exec(u);
+    if(m)return 'https://drive.google.com/thumbnail?id='+m[1]+'&sz=w1000';
+  }
+
+  if(/^https:\/\//i.test(u))return u;
+
+  if(/^[\w\-.\/]+\.(jpe?g|png|webp|gif)$/i.test(u)){
+    return '/' + u.replace(/^\/+/, '');
+  }
+
+  return '';
+}
+  var uid=0;function pic(u)
   function card(p){
     var id='bio'+(++uid),nm=esc(p.name);
     if(/^https?:\/\//i.test(p.linkedin))nm='<a class="mli" href="'+esc(p.linkedin)+'" target="_blank" rel="noopener noreferrer" title="View '+esc(p.name)+' on LinkedIn">'+nm+'</a>';
