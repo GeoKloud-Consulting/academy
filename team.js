@@ -36,7 +36,17 @@ function pic(u){
 
   return '';
 }
-  var uid=0;function pic(u)
+ var uid=0;
+
+function ini(s){
+  return String(s||'').trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0,2)
+    .map(function(w){return w.charAt(0)})
+    .join('')
+    .toUpperCase();
+}
   function card(p){
     var id='bio'+(++uid),nm=esc(p.name);
     if(/^https?:\/\//i.test(p.linkedin))nm='<a class="mli" href="'+esc(p.linkedin)+'" target="_blank" rel="noopener noreferrer" title="View '+esc(p.name)+' on LinkedIn">'+nm+'</a>';
