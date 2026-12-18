@@ -1,0 +1,644 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Verify certificates issued by GeoKloud Academy.">
+  <title>Certificate Verification | GeoKloud Academy</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/site.css">
+  <script src="/config.js"></script>
+
+  <style>
+    .verify-section {
+      max-width: 760px;
+      margin: 55px auto;
+      padding: 24px;
+    }
+
+    .verify-card {
+      background: #fff;
+      padding: 35px;
+      border-radius: 14px;
+      box-shadow: 0 8px 35px rgba(0,0,0,.08);
+    }
+
+    .verify-card h1 { margin-bottom: 10px; }
+    .verify-card p { color: #666; }
+
+    .verify-form {
+      display: flex;
+      gap: 10px;
+      margin-top: 25px;
+    }
+
+    .verify-form input,
+    .generator-form input {
+      flex: 1;
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid #ccc;
+      border-radius: 7px;
+      font-size: 16px;
+    }
+
+    .verify-form button,
+    .scan-btn,
+    .generator-form button,
+    .download-btn {
+      padding: 14px 20px;
+      border: 0;
+      border-radius: 7px;
+      background: #111;
+      color: white;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .scan-btn {
+      margin-top: 15px;
+      background: #2457a7;
+    }
+
+    #scanner { margin-top: 20px; }
+
+    #result {
+      margin-top: 25px;
+      padding: 20px;
+      border-radius: 9px;
+      display: none;
+    }
+
+    #result.success {
+      display: block;
+      background: #eaf8ef;
+      border: 1px solid #a7dfb8;
+    }
+
+    #result.invalid {
+      display: block;
+      background: #fff0ef;
+      border: 1px solid #efb3ad;
+    }
+
+    .result-row { margin: 12px 0; }
+
+    .result-row strong {
+      display: block;
+      color: #555;
+      font-size: 13px;
+    }
+
+    .result-row span { font-weight: 600; }
+    .status-valid { color: #16803c; }
+    .status-invalid { color: #c62828; }
+
+    .section-divider {
+      border: 0;
+      border-top: 1px solid #e8e8e8;
+      margin: 35px 0;
+    }
+
+    .generator-section h2 {
+      margin-bottom: 8px;
+    }
+
+    .generator-form {
+      display: flex;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .generator-form button {
+      background: #2457a7;
+    }
+
+    .generator-note {
+      font-size: 13px;
+      margin-top: 10px;
+    }
+
+    #qrOutput {
+      display: none;
+      margin-top: 25px;
+      padding: 22px;
+      background: #f7f9fc;
+      border: 1px solid #e0e6ef;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    #qrOutput h3 { margin-bottom: 8px; }
+
+    #qrCode {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin: 20px auto;
+      min-height: 220px;
+    }
+
+    #qrCode img,
+    #qrCode canvas {
+      max-width: 100%;
+      height: auto;
+    }
+
+    #qrLink {
+      display: block;
+      overflow-wrap: anywhere;
+      font-size: 13px;
+      margin: 12px 0;
+      color: #2457a7;
+    }
+
+    .download-btn {
+      display: inline-block;
+      background: #16803c;
+      margin-top: 10px;
+    }
+
+    #generatorMessage {
+      margin-top: 15px;
+      font-size: 14px;
+    }
+
+    @media(max-width: 550px) {
+      .verify-section {
+        margin: 30px auto;
+        padding: 15px;
+      }
+
+      .verify-card { padding: 22px; }
+
+      .verify-form,
+      .generator-form {
+        flex-direction: column;
+      }
+
+      .verify-form button,
+      .generator-form button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<header class="site-nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/">
+      <img src="/logo.png" alt="GeoKloud logo" width="40" height="40">
+      <span>Geo<span class="k">Kloud</span></span>
+    </a>
+    <a href="/" style="font-weight:600">Back to Home</a>
+  </div>
+</header>
+
+<main id="main-content">
+
+  <section class="verify-section">
+    <div class="verify-card">
+
+      <h1>Certificate Verification</h1>
+      <p>Verify the authenticity of a certificate issued by GeoKloud Academy. Enter the certificate ID below or scan its QR code.</p>
+
+      <form class="verify-form" id="verifyForm">
+        <input
+          type="text"
+          id="certificateId"
+          placeholder="e.g. GKA-2026-0001"
+          required
+          autocomplete="off">
+        <button type="submit" id="verifyButton">Verify</button>
+      </form>
+
+      <button type="button" class="scan-btn" id="scanButton">
+        Scan QR Code
+      </button>
+
+      <div id="scanner"></div>
+      <div id="result" aria-live="polite"></div>
+
+      <hr class="section-divider">
+
+      <section class="generator-section">
+        <h2>Certificate QR Code Generator</h2>
+
+        <p>Generate a unique QR code for a registered GeoKloud Academy certificate. Download the QR code and add it to the certificate before issuing it.</p>
+
+        <form class="generator-form" id="generatorForm">
+          <input
+            type="text"
+            id="qrCertificateId"
+            placeholder="Enter certificate ID"
+            required
+            autocomplete="off">
+
+          <button type="submit" id="generateQrButton">
+            Generate QR Code
+          </button>
+        </form>
+
+        <p class="generator-note">
+          Only certificate IDs already registered in the Google Sheets registry can generate QR codes.
+        </p>
+
+        <div id="generatorMessage" aria-live="polite"></div>
+
+        <div id="qrOutput">
+          <h3>Certificate QR Code</h3>
+          <p id="qrHolder"></p>
+
+          <div id="qrCode"></div>
+
+          <a id="qrLink" href="#" target="_blank" rel="noopener noreferrer"></a>
+
+          <button type="button" class="download-btn" id="downloadQrButton">
+            Download QR Code (PNG)
+          </button>
+
+          <p class="generator-note">
+            Scan this QR code to open the certificate's individual verification page.
+          </p>
+        </div>
+      </section>
+
+    </div>
+  </section>
+
+</main>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+const CSV_URL = window.GK_SHEETS?.certificateSheet;
+
+const form = document.getElementById("verifyForm");
+const input = document.getElementById("certificateId");
+const result = document.getElementById("result");
+const button = document.getElementById("verifyButton");
+
+const generatorForm = document.getElementById("generatorForm");
+const qrInput = document.getElementById("qrCertificateId");
+const generateButton = document.getElementById("generateQrButton");
+const qrOutput = document.getElementById("qrOutput");
+const qrCode = document.getElementById("qrCode");
+const qrLink = document.getElementById("qrLink");
+const qrHolder = document.getElementById("qrHolder");
+const generatorMessage = document.getElementById("generatorMessage");
+
+let scanner;
+let generatedQrId = "";
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+function parseCSV(csv) {
+  const rows = [];
+  let row = [], value = "", quoted = false;
+
+  for (let i = 0; i < csv.length; i++) {
+    const char = csv[i];
+
+    if (char === '"' && quoted && csv[i + 1] === '"') {
+      value += '"';
+      i++;
+    } else if (char === '"') {
+      quoted = !quoted;
+    } else if (char === "," && !quoted) {
+      row.push(value);
+      value = "";
+    } else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && csv[i + 1] === "\n") i++;
+      row.push(value);
+
+      if (row.some(cell => cell.trim())) rows.push(row);
+
+      row = [];
+      value = "";
+    } else {
+      value += char;
+    }
+  }
+
+  row.push(value);
+
+  if (row.some(cell => cell.trim())) rows.push(row);
+
+  return rows;
+}
+
+async function getCertificateRecord(id) {
+  if (!CSV_URL) {
+    throw new Error("Certificate registry URL is not configured.");
+  }
+
+  const response = await fetch(CSV_URL + "&t=" + Date.now());
+
+  if (!response.ok) {
+    throw new Error("Could not access the certificate registry.");
+  }
+
+  const csv = await response.text();
+  const rows = parseCSV(csv);
+
+  if (rows.length < 2) {
+    throw new Error("The certificate registry is empty.");
+  }
+
+  const headers = rows[0].map(h => h.trim().toLowerCase());
+
+  const index = name => headers.indexOf(name);
+
+  const required = [
+    "certificate id",
+    "full name",
+    "programme",
+    "issue date",
+    "status"
+  ];
+
+  if (required.some(h => index(h) === -1)) {
+    throw new Error("The registry column headers do not match the expected format.");
+  }
+
+  const record = rows.slice(1).find(row =>
+    (row[index("certificate id")] || "")
+      .trim()
+      .toLowerCase() === id.trim().toLowerCase()
+  );
+
+  if (!record) return null;
+
+  return {
+    id: record[index("certificate id")].trim(),
+    name: record[index("full name")].trim(),
+    programme: record[index("programme")].trim(),
+    issueDate: record[index("issue date")].trim(),
+    status: record[index("status")].trim()
+  };
+}
+
+function showMessage(message, type) {
+  result.className = type;
+  result.style.display = "block";
+  result.innerHTML = message;
+}
+
+async function verifyCertificate(id) {
+  if (!id.trim()) return;
+
+  button.disabled = true;
+  button.textContent = "Checking...";
+
+  result.style.display = "block";
+  result.className = "";
+  result.textContent = "Checking the certificate registry...";
+
+  try {
+    const record = await getCertificateRecord(id);
+
+    if (!record) {
+      showMessage(
+        "<h3>Certificate Not Found</h3><p>No matching certificate was found in the GeoKloud Academy registry.</p>",
+        "invalid"
+      );
+      return;
+    }
+
+    const valid = record.status.toLowerCase() === "valid";
+
+    showMessage(`
+      <h3 class="${valid ? "status-valid" : "status-invalid"}">
+        ${valid ? "✓ Certificate Verified" : "⚠ Certificate Not Valid"}
+      </h3>
+
+      <div class="result-row">
+        <strong>Certificate ID</strong>
+        <span>${escapeHTML(record.id)}</span>
+      </div>
+
+      <div class="result-row">
+        <strong>Certificate Holder</strong>
+        <span>${escapeHTML(record.name)}</span>
+      </div>
+
+      <div class="result-row">
+        <strong>Programme</strong>
+        <span>${escapeHTML(record.programme)}</span>
+      </div>
+
+      <div class="result-row">
+        <strong>Issue Date</strong>
+        <span>${escapeHTML(record.issueDate)}</span>
+      </div>
+
+      <div class="result-row">
+        <strong>Registry Status</strong>
+        <span>${escapeHTML(record.status)}</span>
+      </div>
+    `, valid ? "success" : "invalid");
+
+  } catch (error) {
+    showMessage(
+      "<h3>Verification Unavailable</h3><p>" +
+      escapeHTML(error.message) +
+      "</p><p>Please try again later.</p>",
+      "invalid"
+    );
+  } finally {
+    button.disabled = false;
+    button.textContent = "Verify";
+  }
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+  verifyCertificate(input.value);
+});
+
+// QR CODE GENERATOR
+
+generatorForm.addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const id = qrInput.value.trim();
+
+  if (!id) return;
+
+  generateButton.disabled = true;
+  generateButton.textContent = "Checking certificate...";
+  generatorMessage.textContent = "";
+  qrOutput.style.display = "none";
+
+  try {
+    const record = await getCertificateRecord(id);
+
+    if (!record) {
+      generatorMessage.textContent =
+        "Certificate ID not found. Register the certificate before generating its QR code.";
+      generatorMessage.style.color = "#c62828";
+      return;
+    }
+
+    if (record.status.toLowerCase() !== "valid") {
+      generatorMessage.textContent =
+        "This certificate is not currently valid. A QR code cannot be generated.";
+      generatorMessage.style.color = "#c62828";
+      return;
+    }
+
+    if (typeof QRCode === "undefined") {
+      throw new Error("QR code generator could not load. Check your internet connection.");
+    }
+
+    // Build the individual certificate verification URL.
+    const verificationURL = new URL(
+      "/verify-certificate/",
+      window.location.origin
+    );
+
+    verificationURL.searchParams.set("id", record.id);
+
+    // Clear any previously generated QR code.
+    qrCode.innerHTML = "";
+
+    // Generate a new QR code.
+    new QRCode(qrCode, {
+      text: verificationURL.href,
+      width: 240,
+      height: 240,
+      colorDark: "#000000",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+
+    generatedQrId = record.id;
+
+    qrHolder.textContent =
+      record.name + " — " + record.id;
+
+    qrLink.href = verificationURL.href;
+    qrLink.textContent = verificationURL.href;
+
+    qrOutput.style.display = "block";
+
+    generatorMessage.textContent =
+      "QR code generated successfully. You can now download it.";
+    generatorMessage.style.color = "#16803c";
+
+  } catch (error) {
+    generatorMessage.textContent = error.message;
+    generatorMessage.style.color = "#c62828";
+  } finally {
+    generateButton.disabled = false;
+    generateButton.textContent = "Generate QR Code";
+  }
+});
+
+// DOWNLOAD QR CODE AS PNG
+
+document.getElementById("downloadQrButton").addEventListener("click", () => {
+  if (!generatedQrId) return;
+
+  const canvas = qrCode.querySelector("canvas");
+  const image = qrCode.querySelector("img");
+
+  let imageURL;
+
+  if (canvas) {
+    imageURL = canvas.toDataURL("image/png");
+  } else if (image && image.src) {
+    imageURL = image.src;
+  } else {
+    generatorMessage.textContent =
+      "QR code image is not ready. Please generate it again.";
+    generatorMessage.style.color = "#c62828";
+    return;
+  }
+
+  const link = document.createElement("a");
+  link.href = imageURL;
+  link.download = generatedQrId + "-QR-Code.png";
+
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+});
+
+// QR CODE SCANNER
+
+document.getElementById("scanButton").addEventListener("click", async () => {
+  if (typeof Html5Qrcode === "undefined") {
+    showMessage(
+      "QR scanner could not load. Please enter the certificate ID manually.",
+      "invalid"
+    );
+    return;
+  }
+
+  try {
+    if (!scanner) {
+      scanner = new Html5Qrcode("scanner");
+    }
+
+    await scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 220, height: 220 } },
+
+      async decodedText => {
+        await scanner.stop();
+
+        let id = decodedText.trim();
+
+        try {
+          const scannedURL = new URL(decodedText);
+
+          if (scannedURL.searchParams.has("id")) {
+            id = scannedURL.searchParams.get("id");
+          }
+        } catch (error) {
+          // The scanned value may simply be a certificate ID.
+        }
+
+        input.value = id;
+        verifyCertificate(id);
+      }
+    );
+
+  } catch (error) {
+    showMessage(
+      "Unable to start the camera. Check browser permissions or enter the ID manually.",
+      "invalid"
+    );
+  }
+});
+
+// AUTOMATIC VERIFICATION FROM QR LINK
+
+const params = new URLSearchParams(window.location.search);
+
+if (params.get("id")) {
+  input.value = params.get("id");
+  verifyCertificate(params.get("id"));
+}
+</script>
+
+</body>
+</html>
