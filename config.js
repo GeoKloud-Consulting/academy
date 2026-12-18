@@ -7,7 +7,8 @@ window.GK_SHEETS = {
   cohort1: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQxp41EIuNhHzFxBHvqGwySyTrCZhPzLa5BVyr5qKi0znzhCN14B4RXnDcD0yALbmshUNPjgMRyLbet/pub?gid=584721620&single=true&output=csv",
   cohort2: "https://docs.google.com/spreadsheets/d/e/2PACX-1vStZCnac0IN812oxKIB2Yndz50v3ii7n4dglExF5GJLNAs_bkFxIlEGQBZjhsZFRUC-iTmHLGbBv79B/pub?gid=2067665476&single=true&output=csv",
   cohort3: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSKjpKzvIHU4Mn5sA7epkX66WFYuRZ64d0F0u3scuSUH9OXFtpxjk0BRtfbeM6YIQFn5-rvrX-rMwbi/pub?gid=2067665476&single=true&output=csv",
-  certificateSheet: "https://docs.google.com/spreadsheets/d/e/2PACX-1vT1acFjDMXgWluZDRc_fQUeKKSTAC70PTTdrdkiGCXZPY9anF8vos4MQdGTFsCwW1Uvx25o3Q6sJfHQ/pub?gid=0&single=true&output=csv"
+  certificateSheet: "https://docs.google.com/spreadsheets/d/e/2PACX-1vT1acFjDMXgWluZDRc_fQUeKKSTAC70PTTdrdkiGCXZPY9anF8vos4MQdGTFsCwW1Uvx25o3Q6sJfHQ/pub?gid=0&single=true&output=csv",
+projects: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-viY2D2_E95oEyrY-8bu9Pn44UhyD_eI-6xexc-DbDbN_uKd_gz0XYtuyPVczzmwg4I3BMArexsub/pub?gid=0&single=true&output=csv"
 };
 
 // LinkedIn profile of each mentor (used when the sheet has no "Mentor LinkedIn" value).
