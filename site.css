@@ -40,15 +40,70 @@ p{color:var(--muted)}
 .nav-cta{background:var(--blue)!important;color:#fff!important;margin-left:.4rem}.nav-cta:hover{background:var(--royal)!important}
 .burger{display:none;background:none;border:0;cursor:pointer;padding:.5rem}
 .burger span{display:block;width:24px;height:2px;background:var(--navy);margin:5px 0;border-radius:2px}
+
 @media(max-width:900px){
- .burger{display:block}
- .menu{display:none;position:absolute;top:70px;left:0;right:0;background:#fff;border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;padding:.8rem 5vw 1.2rem;gap:0;box-shadow:0 14px 30px rgba(0,0,0,.08)}
- .menu.show{display:flex}
- .menu a,.menu button.dd{width:100%;justify-content:space-between;padding:.8rem .4rem}
- .sub{position:static;box-shadow:none;border:0;padding:0 0 0 .8rem;display:none}
- .menu li:hover>.sub{display:none}.menu li.open>.sub{display:block}
- .nav-cta{margin:.6rem 0 0;justify-content:center!important}
+
+  .burger{
+    display:block;
+  }
+
+  .menu{
+    display:none;
+    position:absolute;
+    top:70px;
+    left:0;
+    right:0;
+    max-height:calc(100vh - 80px);
+    overflow-y:auto;
+    background:#fff;
+    border-bottom:1px solid var(--line);
+    flex-direction:column;
+    align-items:stretch;
+    padding:.8rem 5vw 1.2rem;
+    gap:0;
+    box-shadow:0 14px 30px rgba(0,0,0,.08);
+  }
+
+  .menu.show{
+    display:flex;
+  }
+
+  .menu a,
+  .menu button.dd{
+    width:100%;
+    justify-content:space-between;
+    padding:.8rem .4rem;
+  }
+
+  .sub{
+    position:static;
+    min-width:0;
+    box-shadow:none;
+    border:0;
+    padding:0 0 0 .8rem;
+    display:none;
+  }
+
+  .menu li:hover>.sub{
+    display:none;
+  }
+
+  .menu li.open>.sub{
+    display:block;
+  }
+
+  .sub a{
+    display:block;
+    width:100%;
+    padding:.7rem .8rem;
+  }
+
+  .nav-cta{
+    margin:.6rem 0 0;
+    justify-content:center!important;
+  }
 }
+
 /* hero */
 .hero{position:relative;background:linear-gradient(135deg,#0B2FA0 0%,#1E6FD9 58%,#2DB7E3 130%);color:#fff;overflow:hidden;padding:4.5rem 0 7rem}
 .hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:46px 46px}
