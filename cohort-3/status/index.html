@@ -1,0 +1,522 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Check your GeoKloud Academy Cohort 3 application status.">
+  <meta name="robots" content="noindex, follow">
+  <title>Cohort 3 Application Status | GeoKloud Academy</title>
+  <link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/site.css">
+
+  <style>
+    .status-section {
+      max-width: 760px;
+      margin: 55px auto;
+      padding: 24px;
+    }
+
+    .status-card {
+      background: #fff;
+      padding: 35px;
+      border-radius: 14px;
+      box-shadow: 0 8px 35px rgba(0, 0, 0, .08);
+    }
+
+    .status-card h1 {
+      margin: 0 0 10px;
+      color: #12345a;
+      font-size: clamp(1.7rem, 4vw, 2.2rem);
+    }
+
+    .status-intro {
+      color: #5d6876;
+      line-height: 1.65;
+      margin: 0 0 25px;
+    }
+
+    .status-form label {
+      display: block;
+      margin-bottom: 8px;
+      color: #24364b;
+      font-weight: 700;
+    }
+
+    .status-form input {
+      box-sizing: border-box;
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font: inherit;
+      color: #172b45;
+      background: #fff;
+    }
+
+    .status-form input:focus {
+      outline: 3px solid rgba(30, 111, 217, .16);
+      border-color: #1e6fd9;
+    }
+
+    .status-submit {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 50px;
+      margin-top: 16px;
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 8px;
+      background: #1e6fd9;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .2s ease, opacity .2s ease;
+    }
+
+    .status-submit:hover {
+      background: #0b2fa0;
+    }
+
+    .status-submit:disabled {
+      opacity: .65;
+      cursor: wait;
+    }
+
+    .status-message {
+      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: 8px;
+      line-height: 1.55;
+    }
+
+    .status-message[hidden],
+    .status-result[hidden] {
+      display: none;
+    }
+
+    .status-message.error {
+      color: #8a1c1c;
+      background: #fff0f0;
+      border: 1px solid #f3caca;
+    }
+
+    .status-message.info {
+      color: #24496f;
+      background: #eef6ff;
+      border: 1px solid #cfe3fa;
+    }
+
+    .status-result {
+      margin-top: 22px;
+      padding: 22px;
+      border: 1px solid #dce5ef;
+      border-radius: 10px;
+      background: #f8fbff;
+    }
+
+    .status-result h2 {
+      margin: 0 0 18px;
+      color: #12345a;
+      font-size: 1.25rem;
+    }
+
+    .result-row {
+      display: grid;
+      grid-template-columns: 130px minmax(0, 1fr);
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #e3eaf2;
+    }
+
+    .result-row:last-of-type {
+      border-bottom: 0;
+    }
+
+    .result-label {
+      color: #64748b;
+      font-weight: 600;
+    }
+
+    .result-value {
+      color: #172b45;
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .status-explanation {
+      margin: 17px 0 0;
+      padding-top: 16px;
+      border-top: 1px solid #e3eaf2;
+      color: #40536a;
+      line-height: 1.65;
+    }
+
+    .status-note {
+      margin: 22px 0 0;
+      color: #718096;
+      font-size: .9rem;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 550px) {
+      .status-section {
+        margin: 25px auto;
+        padding: 14px;
+      }
+
+      .status-card {
+        padding: 24px 19px;
+      }
+
+      .result-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header class="site-nav">
+    <div class="wrap nav-in">
+      <a class="brand" href="/">
+        <img src="/logo.png" alt="GeoKloud logo" width="40" height="40">
+        <span>Geo<span class="k">Kloud</span></span>
+      </a>
+      <a href="/" style="font-weight:600">Back to Home</a>
+    </div>
+  </header>
+
+  <main class="status-section">
+    <section class="status-card" aria-labelledby="page-title">
+      <h1 id="page-title">Cohort 3 Application Status</h1>
+
+      <p class="status-intro">
+        Enter the email address you used when submitting your application to check your application status.
+      </p>
+
+      <form class="status-form" id="statusForm">
+        <label for="email">Email address</label>
+
+        <input
+          id="email"
+          name="email"
+          type="email"
+          placeholder="Enter your application email"
+          autocomplete="email"
+          inputmode="email"
+          required
+        >
+
+        <button class="status-submit" id="checkButton" type="submit">
+          Check Application Status
+        </button>
+      </form>
+
+      <div
+        id="message"
+        class="status-message"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></div>
+
+      <section
+        id="result"
+        class="status-result"
+        aria-live="polite"
+        hidden
+      >
+        <h2>Application Record</h2>
+
+        <div class="result-row">
+          <span class="result-label">Full name</span>
+          <span class="result-value" id="applicantName"></span>
+        </div>
+
+        <div class="result-row">
+          <span class="result-label">Status</span>
+          <span class="result-value" id="applicantStatus"></span>
+        </div>
+
+        <p class="status-explanation" id="statusExplanation"></p>
+      </section>
+
+      <p class="status-note">
+        If you believe your details are incorrect or cannot find your application, contact GeoKloud Academy through its official communication channels.
+      </p>
+    </section>
+  </main>
+
+  <script src="/config.js"></script>
+
+  <script>
+    "use strict";
+
+    // Published Google Sheets CSV for Cohort 3 applications.
+    const CSV_URL = window.GK_SHEETS?.cohort3Applications;
+
+    const STATUS_EXPLANATIONS = {
+      "accepted": "Congratulations! Your application has been successful. Please watch your email for further information and next steps.",
+
+      "waitlist": "Your application has been placed on the waiting list. You may be considered if additional spaces become available.",
+
+      "rejected": "Unfortunately, your application was not successful in this application cycle. Thank you for your interest in GeoKloud Academy.",
+
+      "disengaged": "Your participation has been marked as disengaged. Please contact the Academy if you need clarification about your status.",
+
+      "under review": "Your application is currently being reviewed. Please check again later for an update.",
+
+      "prospective mentor": "Your profile is being considered for a prospective mentor role. Further information will be communicated when available."
+    };
+
+    const form = document.getElementById("statusForm");
+    const emailInput = document.getElementById("email");
+    const checkButton = document.getElementById("checkButton");
+
+    const message = document.getElementById("message");
+    const result = document.getElementById("result");
+
+    const applicantName = document.getElementById("applicantName");
+    const applicantStatus = document.getElementById("applicantStatus");
+    const statusExplanation = document.getElementById("statusExplanation");
+
+
+    // Parse CSV while preserving commas and line breaks inside quoted fields.
+    function parseCSV(csv) {
+      const rows = [];
+      let row = [];
+      let value = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < csv.length; i++) {
+        const char = csv[i];
+        const next = csv[i + 1];
+
+        if (char === '"' && inQuotes && next === '"') {
+          value += '"';
+          i++;
+        } else if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === "," && !inQuotes) {
+          row.push(value);
+          value = "";
+        } else if (
+          (char === "\n" || char === "\r") &&
+          !inQuotes
+        ) {
+          if (char === "\r" && next === "\n") i++;
+
+          row.push(value);
+
+          if (row.some(cell => cell.trim() !== "")) {
+            rows.push(row);
+          }
+
+          row = [];
+          value = "";
+        } else {
+          value += char;
+        }
+      }
+
+      if (value.length || row.length) {
+        row.push(value);
+
+        if (row.some(cell => cell.trim() !== "")) {
+          rows.push(row);
+        }
+      }
+
+      return rows;
+    }
+
+
+    function normalizeHeader(value) {
+      return String(value || "")
+        .replace(/^\uFEFF/, "")
+        .trim()
+        .toLowerCase();
+    }
+
+
+    function showMessage(text, type) {
+      message.textContent = text;
+      message.className = "status-message " + type;
+      message.hidden = false;
+    }
+
+
+    function clearOutput() {
+      message.hidden = true;
+      message.textContent = "";
+
+      result.hidden = true;
+
+      applicantName.textContent = "";
+      applicantStatus.textContent = "";
+      statusExplanation.textContent = "";
+    }
+
+
+// Retrieve and prepare the application records.
+async function getApplicationRows() {
+  if (!CSV_URL) {
+    throw new Error("The Cohort 3 application data source is not configured.");
+  }
+
+  const response = await fetch(
+    CSV_URL + "&_=" + Date.now(),
+    {
+      method: "GET",
+      cache: "no-store"
+    }
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      "The application records could not be loaded. Please try again later."
+    );
+  }
+
+      const csvText = await response.text();
+
+      if (
+        !csvText.trim() ||
+        csvText.trim().startsWith("<!DOCTYPE html") ||
+        csvText.trim().startsWith("<html")
+      ) {
+        throw new Error(
+          "The application records are not currently available. Please try again later."
+        );
+      }
+
+      const rows = parseCSV(csvText);
+
+      if (rows.length < 2) {
+        throw new Error(
+          "The application records are currently unavailable. Please try again later."
+        );
+      }
+
+      const headers = rows[0].map(normalizeHeader);
+
+      const emailIndex = headers.indexOf("email address");
+      const nameIndex = headers.indexOf("full name");
+      const statusIndex = headers.indexOf("status");
+
+      if (
+        emailIndex === -1 ||
+        nameIndex === -1 ||
+        statusIndex === -1
+      ) {
+        throw new Error(
+          "The application data format has changed. Please contact the Academy."
+        );
+      }
+
+      return rows.slice(1).map(row => ({
+        email: String(row[emailIndex] || "").trim().toLowerCase(),
+        name: String(row[nameIndex] || "").trim(),
+        status: String(row[statusIndex] || "").trim()
+      }));
+    }
+
+
+    // Check the applicant's email address.
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+
+      clearOutput();
+
+      const email = emailInput.value.trim().toLowerCase();
+
+      if (!email) {
+        showMessage(
+          "Please enter the email address used in your application.",
+          "error"
+        );
+
+        emailInput.focus();
+        return;
+      }
+
+      checkButton.disabled = true;
+      checkButton.textContent = "Checking...";
+
+      try {
+        const applications = await getApplicationRows();
+
+        const application = applications.find(
+          record => record.email === email
+        );
+
+        if (!application) {
+          showMessage(
+            "No application was found for that email address. Check the spelling or contact the Academy for assistance.",
+            "info"
+          );
+
+          return;
+        }
+
+        if (!application.status) {
+          showMessage(
+            "Your application record was found, but its status has not yet been updated. Please check again later.",
+            "info"
+          );
+
+          return;
+        }
+
+        const statusKey = application.status.toLowerCase();
+
+        applicantName.textContent =
+          application.name || "Not provided";
+
+        applicantStatus.textContent = application.status;
+
+        statusExplanation.textContent =
+          STATUS_EXPLANATIONS[statusKey] ||
+          "Your application status has been recorded. Please contact the Academy if you need further clarification.";
+
+        result.hidden = false;
+
+      } catch (error) {
+        console.error(
+          "Application status lookup failed:",
+          error
+        );
+
+        showMessage(
+          error.message ||
+          "Something went wrong while checking your application. Please try again later.",
+          "error"
+        );
+
+      } finally {
+        checkButton.disabled = false;
+        checkButton.textContent = "Check Application Status";
+      }
+    });
+  </script>
+</body>
+</html>
+
+[1mdiff --git a/config.js b/config.js[m
+[1mindex ef01c60..8acacf0 100644[m
+[1m--- a/config.js[m
+[1m+++ b/config.js[m
+[36m@@ -8,6 +8,7 @@[m [mwindow.GK_SHEETS = {[m
+   cohort2: "https://docs.google.com/spreadsheets/d/e/2PACX-1vStZCnac0IN812oxKIB2Yndz50v3ii7n4dglExF5GJLNAs_bkFxIlEGQBZjhsZFRUC-iTmHLGbBv79B/pub?gid=2067665476&single=true&output=csv",[m
+   cohort3: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSKjpKzvIHU4Mn5sA7epkX66WFYuRZ64d0F0u3scuSUH9OXFtpxjk0BRtfbeM6YIQFn5-rvrX-rMwbi/pub?gid=2067665476&single=true&output=csv",[m
+   certificateSheet: "https://docs.google.com/spreadsheets/d/e/2PACX-1vT1acFjDMXgWluZDRc_fQUeKKSTAC70PTTdrdkiGCXZPY9anF8vos4MQdGTFsCwW1Uvx25o3Q6sJfHQ/pub?gid=0&single=true&output=csv",[m
+[32m+[m[32m  cohort3Applications: "https://docs.google.com/spreadsheets/d/e/2PACX-1vS1HijKW1WLCGeRWQTa8sgH2IffJrWe98snDn9ROAaOJChVtq1wT1mB_jUSvXlfRuRf8Q-eV2DPV7-k/pub?gid=983471384&single=true&output=csv",[m
+ projects: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-viY2D2_E95oEyrY-8bu9Pn44UhyD_eI-6xexc-DbDbN_uKd_gz0XYtuyPVczzmwg4I3BMArexsub/pub?gid=0&single=true&output=csv"[m
+ };[m
+ [m
