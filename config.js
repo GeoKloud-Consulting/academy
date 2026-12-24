@@ -9,7 +9,8 @@ window.GK_SHEETS = {
   cohort3: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSKjpKzvIHU4Mn5sA7epkX66WFYuRZ64d0F0u3scuSUH9OXFtpxjk0BRtfbeM6YIQFn5-rvrX-rMwbi/pub?gid=2067665476&single=true&output=csv",
   certificateSheet: "https://docs.google.com/spreadsheets/d/e/2PACX-1vT1acFjDMXgWluZDRc_fQUeKKSTAC70PTTdrdkiGCXZPY9anF8vos4MQdGTFsCwW1Uvx25o3Q6sJfHQ/pub?gid=0&single=true&output=csv",
   cohort3Applications: "https://docs.google.com/spreadsheets/d/e/2PACX-1vS1HijKW1WLCGeRWQTa8sgH2IffJrWe98snDn9ROAaOJChVtq1wT1mB_jUSvXlfRuRf8Q-eV2DPV7-k/pub?gid=983471384&single=true&output=csv",
-projects: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-viY2D2_E95oEyrY-8bu9Pn44UhyD_eI-6xexc-DbDbN_uKd_gz0XYtuyPVczzmwg4I3BMArexsub/pub?gid=0&single=true&output=csv"
+projects: "https://docs.google.com/spreadsheets/d/e/2PACX-1vR-viY2D2_E95oEyrY-8bu9Pn44UhyD_eI-6xexc-DbDbN_uKd_gz0XYtuyPVczzmwg4I3BMArexsub/pub?gid=0&single=true&output=csv",
+opportunities: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQvzef-Fcvwj7LAg6gPevMAYoyyMxpAP2IRrnDR7GuLbDv-PiS_yohtCbE0Sb1QzcqTuytmRw1fcn9B/pub?gid=0&single=true&output=csv"
 };
 
 // LinkedIn profile of each mentor (used when the sheet has no "Mentor LinkedIn" value).

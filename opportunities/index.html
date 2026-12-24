@@ -1,0 +1,502 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opportunities Board | GeoKloud Academy</title>
+<meta name="description" content="Discover scholarships, internships, jobs, research opportunities, fellowships and competitions through GeoKloud Academy.">
+<meta name="theme-color" content="#0B2FA0">
+<link rel="canonical" href="https://academy.geokloudconsulting.com/opportunities/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GeoKloud Academy">
+<meta property="og:title" content="Opportunities Board | GeoKloud Academy">
+<meta property="og:description" content="Discover opportunities to learn, work, research and grow.">
+<meta property="og:url" content="https://academy.geokloudconsulting.com/opportunities/">
+<meta property="og:image" content="https://academy.geokloudconsulting.com/logo.png">
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+
+<style>
+/* OPPORTUNITIES BOARD */
+
+.opp-hero{
+    background:linear-gradient(125deg,#071D68,#0B2FA0 65%,#1765C4);
+    color:#fff;
+    padding:5rem 0 6rem;
+}
+.opp-hero .eyebrow{color:#8DE0FA}
+.opp-hero h1{
+    color:#fff;
+    max-width:800px;
+    font-size:clamp(2.1rem,5vw,3.6rem);
+    margin:.7rem 0 1rem;
+}
+.opp-hero p{
+    color:rgba(255,255,255,.85);
+    max-width:680px;
+    font-size:1.05rem;
+    line-height:1.8;
+}
+.opp-search{
+    display:flex;
+    gap:.7rem;
+    background:#fff;
+    padding:.6rem;
+    border-radius:14px;
+    max-width:760px;
+    margin-top:2rem;
+    box-shadow:0 15px 40px rgba(0,0,0,.18);
+}
+.opp-search input{
+    flex:1;
+    min-width:0;
+    border:0;
+    outline:0;
+    padding:.85rem 1rem;
+    font:400 1rem Inter,sans-serif;
+    color:#061239;
+}
+.opp-search button{
+    border:0;
+    border-radius:9px;
+    padding:.8rem 1.5rem;
+    background:#1E6FD9;
+    color:#fff;
+    font-weight:700;
+    cursor:pointer;
+}
+.opp-search button:hover{background:#1557B0}
+
+.opp-intro{
+    margin-top:-2rem;
+    position:relative;
+    z-index:2;
+}
+.opp-stats{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    background:#fff;
+    border-radius:16px;
+    box-shadow:0 12px 35px rgba(11,47,160,.12);
+    border:1px solid #DCE4F5;
+    padding:1.3rem;
+}
+.opp-stat{text-align:center;padding:.5rem}
+.opp-stat:not(:last-child){border-right:1px solid #DCE4F5}
+.opp-stat strong{
+    display:block;
+    color:#0B2FA0;
+    font:800 1.7rem Manrope,sans-serif;
+}
+.opp-stat span{font-size:.82rem;color:#4B5B7A;font-weight:600}
+
+.opp-section{padding:3.5rem 0}
+.opp-section-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:end;
+    gap:1rem;
+    flex-wrap:wrap;
+    margin-bottom:1.5rem;
+}
+.opp-section-head h2{
+    font:800 1.65rem Manrope,sans-serif;
+    color:#061239;
+}
+.opp-section-head p{color:#4B5B7A;font-size:.9rem;margin-top:.3rem}
+
+.opp-filters{
+    display:flex;
+    gap:.55rem;
+    flex-wrap:wrap;
+    margin-bottom:1.8rem;
+}
+.opp-filter{
+    border:1.5px solid #DCE4F5;
+    border-radius:100px;
+    padding:.55rem 1rem;
+    background:#fff;
+    color:#061239;
+    font:600 .82rem Inter,sans-serif;
+    cursor:pointer;
+    transition:.2s;
+}
+.opp-filter:hover{border-color:#1E6FD9}
+.opp-filter.active{
+    background:#0B2FA0;
+    border-color:#0B2FA0;
+    color:#fff;
+}
+
+.opp-grid{
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:1.3rem;
+}
+.opp-card{
+    background:#fff;
+    border:1.5px solid #DCE4F5;
+    border-radius:16px;
+    padding:1.4rem;
+    display:flex;
+    flex-direction:column;
+    gap:.8rem;
+    min-width:0;
+    transition:.2s;
+}
+.opp-card:hover{
+    border-color:#1E6FD9;
+    transform:translateY(-3px);
+    box-shadow:0 12px 28px rgba(30,111,217,.1);
+}
+.opp-card-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:.5rem;
+    flex-wrap:wrap;
+}
+.opp-category{
+    color:#1E6FD9;
+    font-size:.7rem;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.07em;
+}
+.opp-featured{
+    font-size:.68rem;
+    font-weight:700;
+    color:#9A6200;
+    background:#FFF3D8;
+    padding:.3rem .6rem;
+    border-radius:30px;
+}
+.opp-card h3{
+    font:800 1.05rem Manrope,sans-serif;
+    color:#061239;
+    line-height:1.5;
+}
+.opp-org{font-size:.86rem;font-weight:600;color:#34466B}
+.opp-description{
+    font-size:.88rem;
+    line-height:1.7;
+    color:#4B5B7A;
+}
+.opp-meta{
+    display:grid;
+    gap:.4rem;
+    padding-top:.5rem;
+    border-top:1px solid #E8EDF7;
+}
+.opp-meta span{
+    font-size:.78rem;
+    color:#4B5B7A;
+}
+.opp-link{
+    margin-top:auto;
+    display:inline-block;
+    padding-top:.5rem;
+    color:#1E6FD9;
+    font-size:.87rem;
+    font-weight:700;
+    text-decoration:none;
+}
+.opp-link:hover{text-decoration:underline}
+
+.opp-empty{
+    border:1.5px dashed #C9D6EC;
+    border-radius:16px;
+    padding:3rem 1.5rem;
+    text-align:center;
+    background:#F8FAFF;
+    grid-column:1/-1;
+}
+.opp-empty h3{
+    font:800 1.1rem Manrope,sans-serif;
+    color:#061239;
+    margin-bottom:.5rem;
+}
+.opp-empty p{color:#64748B;font-size:.9rem}
+
+.opp-loading{
+    color:#64748B;
+    text-align:center;
+    padding:2rem;
+    grid-column:1/-1;
+}
+
+.opp-cta{
+    background:#061239;
+    padding:3.5rem 1.5rem;
+    text-align:center;
+    color:#fff;
+    border-radius:18px;
+}
+.opp-cta h2{
+    font:800 1.7rem Manrope,sans-serif;
+    color:#fff;
+    margin-bottom:.7rem;
+}
+.opp-cta p{
+    color:rgba(255,255,255,.75);
+    max-width:600px;
+    margin:0 auto 1.4rem;
+}
+.opp-cta a{
+    display:inline-block;
+    background:#fff;
+    color:#061239;
+    text-decoration:none;
+    padding:.8rem 1.4rem;
+    border-radius:9px;
+    font-weight:700;
+}
+
+@media(max-width:900px){
+    .opp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+    .opp-grid{grid-template-columns:1fr}
+    .opp-search{flex-direction:column}
+    .opp-search button{width:100%}
+    .opp-stats{padding:.8rem}
+    .opp-stat strong{font-size:1.3rem}
+    .opp-stat span{font-size:.7rem}
+}
+</style>
+</head>
+
+<body>
+
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<header class="site-nav">
+<div class="wrap nav-in">
+<a class="brand" href="/">
+<img src="/logo.png" alt="GeoKloud Academy logo" width="40" height="40">
+<span>Geo<span class="k">Kloud</span></span>
+</a>
+
+<button class="burger" aria-label="Open navigation menu" aria-controls="primary-navigation" aria-expanded="false">
+<span></span><span></span><span></span>
+</button>
+
+<ul class="menu" id="primary-navigation">
+<li><a href="/">Home</a></li>
+
+<li class="has-sub">
+<button class="dd" type="button" aria-haspopup="true" aria-expanded="false">About</button>
+<ul class="sub">
+<li><a href="/about/">Our Story</a></li>
+<li><a href="/team/">Meet Our Team</a></li>
+<li><a href="/faq/">FAQ</a></li>
+</ul>
+</li>
+
+<li class="has-sub">
+<button class="dd" type="button" aria-haspopup="true" aria-expanded="false">Programs</button>
+<ul class="sub">
+<li><a href="/academy/">Skill Acquisition Empowerment</a></li>
+<li><a href="/mentorship/">Mentorship</a></li>
+<li><a href="/courses/">Courses</a></li>
+<li><a href="/consulting/">Consulting</a></li>
+</ul>
+</li>
+
+<li class="has-sub">
+<button class="dd" type="button" aria-haspopup="true" aria-expanded="false">Partner</button>
+<ul class="sub">
+<li><a href="/partner/">Partner with Us</a></li>
+<li><a href="/donate/">Donate</a></li>
+</ul>
+</li>
+
+<li class="has-sub">
+<button class="dd" type="button" aria-haspopup="true" aria-expanded="false">Blog</button>
+<ul class="sub">
+<li><a href="/news/">News</a></li>
+<li><a href="/success-stories/">Success Stories</a></li>
+<li><a href="/projects/">Project Gallery</a></li>
+</ul>
+</li>
+
+<li class="active"><a href="/opportunities/" aria-current="page">Opportunities</a></li>
+</ul>
+</div>
+</header>
+
+<main id="main-content">
+
+<section class="opp-hero">
+<div class="wrap">
+<div class="eyebrow">Discover · Apply · Grow</div>
+<h1>Find your next opportunity.</h1>
+<p>
+Explore scholarships, internships, jobs, fellowships, research opportunities,
+competitions and events from Nigeria, Africa and around the world.
+</p>
+
+<form class="opp-search" id="oppSearch">
+<input type="search" id="oppQuery"
+placeholder="Search opportunities, organisations or locations..."
+aria-label="Search opportunities">
+<button type="submit">Search opportunities</button>
+</form>
+</div>
+</section>
+
+<section class="wrap opp-intro">
+<div class="opp-stats">
+<div class="opp-stat">
+<strong id="oppTotal">—</strong>
+<span>Published opportunities</span>
+</div>
+<div class="opp-stat">
+<strong id="oppCategories">—</strong>
+<span>Opportunity categories</span>
+</div>
+<div class="opp-stat">
+<strong id="oppCountries">—</strong>
+<span>Locations represented</span>
+</div>
+</div>
+</section>
+
+<section class="opp-section">
+<div class="wrap">
+
+<div class="opp-section-head">
+<div>
+<h2>Explore opportunities</h2>
+<p>Find opportunities that match your goals and interests.</p>
+</div>
+</div>
+
+<div class="opp-filters" id="oppFilters">
+<button class="opp-filter active" data-category="All">All opportunities</button>
+<button class="opp-filter" data-category="Scholarships">Scholarships</button>
+<button class="opp-filter" data-category="Internships">Internships</button>
+<button class="opp-filter" data-category="Jobs & Careers">Jobs & Careers</button>
+<button class="opp-filter" data-category="Research">Research</button>
+<button class="opp-filter" data-category="Competitions">Competitions</button>
+<button class="opp-filter" data-category="Conferences & Events">Conferences & Events</button>
+<button class="opp-filter" data-category="Fellowships">Fellowships</button>
+<button class="opp-filter" data-category="Grants">Grants</button>
+<button class="opp-filter" data-category="Training">Training</button>
+<button class="opp-filter" data-category="Other">Other</button>
+</div>
+
+<div class="opp-section-head">
+<div>
+<h2>Upcoming opportunities</h2>
+<p>Opportunities with the nearest application deadlines.</p>
+</div>
+</div>
+<div class="opp-grid" id="oppFeatured">
+<div class="opp-loading">Loading upcoming opportunities...</div>
+</div>
+
+<div class="opp-section-head" style="margin-top:3rem">
+<div>
+<h2>Latest opportunities</h2>
+<p>Recently published opportunities from our opportunity database.</p>
+</div>
+</div>
+<div class="opp-grid" id="oppLatest">
+<div class="opp-loading">Loading opportunities...</div>
+</div>
+
+<div class="opp-section-head" style="margin-top:3rem">
+<div>
+<h2>Closing soon</h2>
+<p>Opportunities with approaching deadlines.</p>
+</div>
+</div>
+<div class="opp-grid" id="oppClosing">
+<div class="opp-loading">Checking upcoming deadlines...</div>
+</div>
+
+</div>
+</section>
+
+<section class="sec">
+<div class="wrap">
+<div class="opp-cta">
+<h2>Make your next move count.</h2>
+<p>
+Keep exploring, prepare your documents and apply through the official
+application links provided with each opportunity.
+</p>
+<a href="/about/">Learn about GeoKloud Academy</a>
+</div>
+</div>
+</section>
+
+</main>
+
+<footer class="site-footer">
+<div class="wrap">
+<div class="f-top">
+
+<div>
+<a class="brand" href="/">
+<img src="/logo.png" alt="" width="40" height="40">
+<span>Geo<span class="k">Kloud</span></span>
+</a>
+<p style="color:rgba(255,255,255,.6);max-width:280px">
+Making technology education, practical experience and professional development more accessible, worldwide.
+</p>
+</div>
+
+<div>
+<h4>Programs</h4>
+<ul>
+<li><a href="/academy/">Skill Acquisition Empowerment</a></li>
+<li><a href="/mentorship/">Mentorship</a></li>
+<li><a href="/courses/">Courses</a></li>
+<li><a href="/consulting/">Consulting</a></li>
+</ul>
+</div>
+
+<div>
+<h4>Explore</h4>
+<ul>
+<li><a href="/about/">About</a></li>
+<li><a href="/faq/">FAQ</a></li>
+<li><a href="/news/">News</a></li>
+<li><a href="/opportunities/">Opportunities</a></li>
+<li><a href="/success-stories/">Success stories</a></li>
+<li><a href="/partner/">Partner with us</a></li>
+<li><a href="/donate/">Donate</a></li>
+</ul>
+</div>
+
+<div>
+<h4>Connect</h4>
+<ul>
+<li><a href="https://www.linkedin.com/company/geokloud-consulting" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+<li><a href="https://www.youtube.com/@GeoKloudAcademy" target="_blank" rel="noopener noreferrer">YouTube</a></li>
+<li><a href="https://wa.me/2347070843632" target="_blank" rel="noopener noreferrer">WhatsApp</a></li>
+<li><a href="mailto:geokloudconsulting@gmail.com">geokloudconsulting@gmail.com</a></li>
+</ul>
+</div>
+
+</div>
+
+<div class="f-bot">
+<span>© 2026 GeoKloud Consulting. All rights reserved.</span>
+</div>
+</div>
+</footer>
+
+<script src="/site.js"></script>
+<script src="/config.js"></script>
+<script src="./opportunities.js"></script>
+
+</body>
+</html>
+
