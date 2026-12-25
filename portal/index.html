@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b46">
+  <meta name="description" content="GeoKloud Academy Learning Portal">
+  <title>Learning Portal | GeoKloud Academy</title>
+  <link rel="stylesheet" href="/portal/styles.css">
+  <link rel="stylesheet" href="/portal/content.css">
+  <link rel="stylesheet" href="/portal/brand.css">
+  <script src="/portal/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/portal/app.js" defer></script>
+  <script src="/portal/admin.js" defer></script>
+  <script src="/portal/content.js" defer></script>
+</head>
+<body>
+  <main class="page-shell">
+    <section id="login-view" class="auth-card" aria-labelledby="login-title">
+      <div class="brand-logo"><img src="/logo.png" alt="GeoKloud Academy"></div>
+      <p class="eyebrow">GEOKLOUD ACADEMY</p>
+      <h1 id="login-title">Learning Portal</h1>
+      <p class="muted">Sign in to access your learning workspace.</p>
+      <form id="login-form">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="username" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+        <button id="login-button" type="submit">Sign in</button>
+      </form>
+      <p id="login-message" class="message" role="status" aria-live="polite"></p>
+      <p class="auth-footnote">Accounts are created by GeoKloud Academy administrators.</p>
+    </section>
+
+    <section id="password-change-view" class="auth-card hidden" aria-labelledby="password-change-title">
+      <div class="brand-logo"><img src="/logo.png" alt="GeoKloud Academy"></div>
+      <p class="eyebrow">ACCOUNT SECURITY</p>
+      <h1 id="password-change-title">Change your password</h1>
+      <p class="muted">You must create a new password before accessing the Learning Portal.</p>
+
+      <form id="password-change-form">
+        <label for="new-password">New password</label>
+        <input id="new-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+
+        <label for="confirm-password">Confirm new password</label>
+        <input id="confirm-password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required>
+
+        <button id="password-change-button" type="submit">Update password</button>
+      </form>
+
+      <p id="password-change-message" class="message" role="status" aria-live="polite"></p>
+      <button id="password-logout-button" class="button-secondary" type="button">Sign out</button>
+    </section>
+
+    <section id="dashboard-view" class="dashboard hidden" aria-labelledby="welcome-title">
+      <header class="topbar">
+        <div class="brand-lockup"><div class="brand-logo brand-logo-small"><img src="/logo.png" alt="GeoKloud Academy"></div><div><strong>GeoKloud Academy</strong><span>Learning Portal</span></div></div>
+        <button id="logout-button" class="button-secondary" type="button">Sign out</button>
+      </header>
+      <div class="welcome-block">
+        <p class="eyebrow">YOUR WORKSPACE</p>
+        <h1 id="welcome-title">Welcome</h1>
+        <p id="user-summary" class="muted"></p>
+      </div>
+      <div id="dashboard-message" class="message" role="status" aria-live="polite"></div>
+      <div id="admin-panel" class="role-panel hidden">
+        <div class="admin-layout">
+  <aside class="admin-sidebar" aria-label="Administrator navigation">
+    <p class="admin-sidebar-label">MANAGEMENT</p>
+    <button type="button" class="admin-nav-link active" data-admin-view="dashboard">Dashboard</button>
+    <button type="button" class="admin-nav-link" data-admin-view="programmes">Programmes</button>
+    <button type="button" class="admin-nav-link" data-admin-view="cohorts">Cohorts</button>
+    <button type="button" class="admin-nav-link" data-admin-view="learning">Learning workspace</button>
+    <button type="button" class="admin-nav-link" data-admin-view="users">User management</button>
+  </aside>
+  <div class="admin-main">
+    <section id="admin-view-dashboard" class="admin-view">
+      <h2>Administrator dashboard</h2>
+        <p class="muted">Your portal management workspace.</p>
+        <div class="stat-grid">
+          <article class="stat-card"><span>Programmes</span><strong id="programme-count">—</strong></article>
+          <article class="stat-card"><span>Cohorts</span><strong id="cohort-count">—</strong></article>
+          <article class="stat-card"><span>Mentees enrolled</span><strong id="mentee-count">—</strong></article>
+          <article class="stat-card"><span>Mentor assignments</span><strong id="mentor-count">—</strong></article>
+        </div>
+       <div class="panel-note">
+  <strong>Portal management</strong>
+  <p>Manage Academy programmes and cohorts, organise learning materials, publish lessons, schedule live sessions and provide resources to enrolled learners.</p>
+</div>
+<div class="admin-quick-actions">
+  <button type="button" data-open-admin-view="programmes">Manage programmes</button>
+  <button type="button" data-open-admin-view="cohorts">Manage cohorts</button>
+  <button type="button" data-open-admin-view="learning">Learning workspace</button>
+  <button type="button" data-open-admin-view="users">Manage users</button>
+</div>
+    </section>
+    <section id="admin-view-programmes" class="admin-view hidden">
+<div class="admin-management">
+  <div class="section-heading">
+    <div>
+      <h2>Programme management</h2>
+      <p class="muted">Create and maintain Academy programmes.</p>
+    </div>
+  </div>
+
+  <form id="programme-form" class="management-form">
+    <input type="hidden" id="programme-id">
+    <label for="programme-name">Programme name</label>
+    <input id="programme-name" type="text" required maxlength="150" placeholder="e.g. GIS and Remote Sensing">
+
+    <label for="programme-description">Description</label>
+    <textarea id="programme-description" rows="3" placeholder="Programme description"></textarea>
+
+    <label for="programme-status">Status</label>
+    <select id="programme-status">
+      <option value="active">Active</option>
+      <option value="inactive">Inactive</option>
+      <option value="archived">Archived</option>
+    </select>
+
+    <div class="form-actions">
+      <button type="submit" id="programme-submit">Create programme</button>
+      <button type="button" class="button-secondary hidden" id="programme-cancel">Cancel edit</button>
+    </div>
+  </form>
+
+  <div id="programme-list" class="management-table-wrap">
+    <p class="muted">Loading programmes...</p>
+  </div>
+</div>
+    </section>
+<section id="admin-view-cohorts" class="admin-view hidden">
+  <div class="section-heading cohort-heading">
+    <div>
+      <h2>Cohort management</h2>
+      <p class="muted">Create cohorts and link them to programmes.</p>
+    </div>
+  </div>
+
+  <form id="cohort-form" class="management-form">
+    <input type="hidden" id="cohort-id">
+
+    <label for="cohort-name">Cohort name</label>
+    <input id="cohort-name" type="text" required maxlength="150" placeholder="e.g. GIS Mentorship Cohort 2027">
+
+    <label for="cohort-programme">Programme</label>
+    <select id="cohort-programme" required>
+      <option value="">Select a programme</option>
+    </select>
+
+    <label for="cohort-description">Description</label>
+    <textarea id="cohort-description" rows="3" placeholder="Cohort description"></textarea>
+
+    <div class="form-grid">
+      <div>
+        <label for="cohort-start">Start date</label>
+        <input id="cohort-start" type="date">
+      </div>
+      <div>
+        <label for="cohort-end">End date</label>
+        <input id="cohort-end" type="date">
+      </div>
+    </div>
+
+    <label for="cohort-status">Status</label>
+    <select id="cohort-status">
+      <option value="upcoming">Upcoming</option>
+      <option value="active">Active</option>
+      <option value="completed">Completed</option>
+      <option value="archived">Archived</option>
+    </select>
+
+    <div class="form-actions">
+      <button type="submit" id="cohort-submit">Create cohort</button>
+      <button type="button" class="button-secondary hidden" id="cohort-cancel">Cancel edit</button>
+    </div>
+  </form>
+
+  <div id="cohort-list" class="management-table-wrap">
+    <p class="muted">Loading cohorts...</p>
+  </div>
+
+  <p id="management-message" class="message" role="status" aria-live="polite"></p>
+    </section>
+    <section id="admin-view-learning" class="admin-view hidden"></section>
+   <section id="admin-view-users" class="admin-view hidden">
+  <h2>User management</h2>
+  <p class="muted">Create and manage mentor and mentee accounts.</p>
+
+  <div id="user-management-message" class="message" role="status" aria-live="polite"></div>
+
+  <div class="management-grid">
+    <div class="management-card">
+      <h3>Create an account</h3>
+      <form id="user-create-form">
+        <label for="user-create-name">Full name</label>
+        <input id="user-create-name" type="text" maxlength="120" required>
+
+        <label for="user-create-email">Email address</label>
+        <input id="user-create-email" type="email" required>
+
+        <label for="user-create-role">Account type</label>
+        <select id="user-create-role" required>
+          <option value="mentee">Mentee</option>
+          <option value="mentor">Mentor</option>
+        </select>
+
+        <button id="user-create-submit" type="submit">Create account</button>
+      </form>
+
+      <div id="user-created-credentials" class="panel-note hidden" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="management-card">
+    <h3>Existing accounts</h3>
+    <div class="form-row">
+      <input id="user-search" type="search" placeholder="Search by name or email">
+      <select id="user-role-filter">
+        <option value="">All account types</option>
+        <option value="mentor">Mentors</option>
+        <option value="mentee">Mentees</option>
+      </select>
+      <select id="user-status-filter">
+        <option value="">All statuses</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+      <button id="user-refresh" type="button" class="button-secondary">Refresh</button>
+    </div>
+    <div id="user-list" class="table-responsive">
+      <p class="muted">User accounts will appear here.</p>
+    </div>
+  </div>
+
+  <div id="user-edit-panel" class="management-card hidden">
+    <h3>Edit account</h3>
+    <form id="user-edit-form">
+      <input id="user-edit-id" type="hidden">
+
+      <label for="user-edit-name">Full name</label>
+      <input id="user-edit-name" type="text" maxlength="120" required>
+
+      <label for="user-edit-email">Email address</label>
+      <input id="user-edit-email" type="email" required>
+
+      <div class="form-actions">
+        <button id="user-edit-submit" type="submit">Save changes</button>
+        <button id="user-edit-cancel" type="button" class="button-secondary">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <div id="user-delete-review" class="management-card hidden">
+    <h3>Permanent deletion review</h3>
+    <div id="user-delete-details"></div>
+    <div class="form-actions">
+      <button id="user-delete-confirm" type="button" class="button-danger hidden">
+        Permanently delete account
+      </button>
+      <button id="user-delete-cancel" type="button" class="button-secondary">
+        Close
+      </button>
+    </div>
+  </div>
+
+  <div class="management-card">
+    <h3>Cohort assignments and enrolments</h3>
+
+    <div class="form-row">
+      <div>
+        <label for="assignment-mentor">Mentor</label>
+        <select id="assignment-mentor">
+          <option value="">Select mentor</option>
+        </select>
+      </div>
+      <div>
+        <label for="assignment-mentor-cohort">Cohort</label>
+        <select id="assignment-mentor-cohort">
+          <option value="">Select cohort</option>
+        </select>
+      </div>
+      <button id="assignment-mentor-submit" type="button">Assign mentor</button>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label for="assignment-mentee">Mentee</label>
+        <select id="assignment-mentee">
+          <option value="">Select mentee</option>
+        </select>
+      </div>
+      <div>
+        <label for="assignment-mentee-cohort">Cohort</label>
+        <select id="assignment-mentee-cohort">
+          <option value="">Select cohort</option>
+        </select>
+      </div>
+      <button id="assignment-mentee-submit" type="button">Enrol mentee</button>
+    </div>
+
+    <div id="assignment-list"></div>
+  </div>
+</section>
+  </div>
+</div>
+      </div>
+      <div id="mentor-panel" class="role-panel hidden">
+        <h2>My assigned cohorts</h2>
+        <div id="mentor-cohorts" class="record-list"></div>
+      </div>
+      <div id="mentee-panel" class="role-panel hidden">
+        <h2>My learning cohorts</h2>
+        <div id="mentee-cohorts" class="record-list"></div>
+      </div>
+      <footer class="footer">© <span id="year"></span> GeoKloud Academy</footer>
+    </section>
+  </main>
+</body>
+</html>

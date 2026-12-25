@@ -1,3 +1,4 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://academy.geokloudconsulting.com/</loc></url>
@@ -13,6 +14,7 @@
   <url><loc>https://academy.geokloudconsulting.com/mentorship/</loc></url>
   <url><loc>https://academy.geokloudconsulting.com/blog-cohort-1/</loc></url>
   <url><loc>https://academy.geokloudconsulting.com/blog-cohort-2/</loc></url>
+  <url><loc>https://academy.geokloudconsulting.com/blog-cohort-3/</loc></url>
   <url><loc>https://academy.geokloudconsulting.com/cohort-3/</loc></url>
   <url><loc>https://academy.geokloudconsulting.com/courses/</loc></url>
   <url><loc>https://academy.geokloudconsulting.com/course-image-classification/</loc></url>
@@ -21,4 +23,5 @@
   <url><loc>https://academy.geokloudconsulting.com/donate/</loc></url>
   <url><loc>https://academy.geokloudconsulting.com/news/</loc></url>
   <url><loc>https://academy.geokloudconsulting.com/success-stories/</loc></url>
+  <url><loc>https://academy.geokloudconsulting.com/projects/</loc></url>
 </urlset>

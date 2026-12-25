@@ -2,79 +2,51 @@
 (() => {
   "use strict";
 
-  const sheetUrl = (window.GK_SHEETS || {}).projects;
-
   const feed = document.getElementById("projectfeed");
-  const filters = document.getElementById("pfilters");
-  const search = document.getElementById("psearch");
-  const count = document.getElementById("pcount");
+  if (!feed) return;
 
-  if (!feed || !filters || !search || !count) return;
+  const CSV_URL = window.GK_SHEETS?.projects;
+  const PROJECTS_PER_PAGE = 12;
 
-  let projects = [];
+  const searchInput = document.querySelector(".psearch");
+  const filterContainer = document.querySelector(".pfilters");
+
+  let allProjects = [];
   let activeCategory = "All";
+  let currentPage = 1;
 
-  const escapeHTML = (value) =>
-    String(value ?? "").replace(/[&<>"']/g, (char) => ({
+  // Escape text before inserting it into HTML.
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
       '"': "&quot;",
       "'": "&#39;"
     })[char]);
-
-  function safeURL(value) {
-    try {
-      const url = new URL(String(value || "").trim());
-
-      if (!["https:", "http:"].includes(url.protocol)) return "";
-
-      // Do not treat example.com placeholder links as real projects.
-      if (
-        url.hostname === "example.com" ||
-        url.hostname.endsWith(".example.com")
-      ) return "";
-
-      return url.href;
-    } catch {
-      return "";
-    }
   }
 
-  function imageURL(value) {
-    const url = safeURL(value);
-    if (!url) return "";
-
-    const drive = url.match(/drive\.google\.com\/file\/d\/([^/]+)/);
-
-    if (drive) {
-      return `https://drive.google.com/thumbnail?id=${encodeURIComponent(drive[1])}&sz=w1200`;
-    }
-
-    return url;
-  }
-
-  function parseCSV(csv) {
+  // Parse CSV while respecting commas and quotes inside cells.
+  function parseCSV(text) {
     const rows = [];
     let row = [];
     let cell = "";
-    let quoted = false;
+    let insideQuotes = false;
 
-    for (let i = 0; i < csv.length; i++) {
-      const char = csv[i];
-      const next = csv[i + 1];
+    for (let i = 0; i < text.length; i++) {
+      const char = text[i];
+      const next = text[i + 1];
 
-      if (char === '"' && quoted && next === '"') {
+      if (char === '"' && insideQuotes && next === '"') {
         cell += '"';
         i++;
       } else if (char === '"') {
-        quoted = !quoted;
-      } else if (char === "," && !quoted) {
+        insideQuotes = !insideQuotes;
+      } else if (char === "," && !insideQuotes) {
         row.push(cell.trim());
         cell = "";
-      } else if ((char === "\n" || char === "\r") && !quoted) {
+      } else if ((char === "\n" || char === "\r") && !insideQuotes) {
         if (char === "\r" && next === "\n") i++;
-
         row.push(cell.trim());
 
         if (row.some(value => value !== "")) rows.push(row);
@@ -87,192 +59,309 @@
     }
 
     row.push(cell.trim());
-
     if (row.some(value => value !== "")) rows.push(row);
-    if (rows.length < 2) return [];
 
-    const headers = rows.shift().map(value =>
-      value.replace(/^\uFEFF/, "").trim().toLowerCase()
+    return rows;
+  }
+
+  // Convert Google Drive sharing links into thumbnail URLs.
+  function optimiseImageURL(url) {
+    if (!url) return "";
+
+    const driveMatch = url.match(
+      /drive\.google\.com\/file\/d\/([^/?#]+)/
     );
 
-    const index = name => headers.indexOf(name);
+    if (driveMatch) {
+      return `https://drive.google.com/thumbnail?id=${driveMatch[1]}&sz=w640`;
+    }
 
-    const get = (values, name) => {
-      const position = index(name);
-      return position >= 0 ? (values[position] || "").trim() : "";
+    const directDriveMatch = url.match(
+      /drive\.google\.com\/(?:open\?|uc\?).*?id=([^&]+)/
+    );
+
+    if (directDriveMatch) {
+      return `https://drive.google.com/thumbnail?id=${directDriveMatch[1]}&sz=w640`;
+    }
+
+    return url;
+  }
+
+  function validProjectURL(url) {
+    try {
+      const parsed = new URL(url);
+      return ["http:", "https:"].includes(parsed.protocol) &&
+        !parsed.hostname.includes("example.com");
+    } catch {
+      return false;
+    }
+  }
+
+  function getProjectData(row) {
+    return {
+      id: row[0] || "",
+      title: row[1] || "Untitled Project",
+      learner: row[2] || "GeoKloud Academy Learner",
+      cohort: row[3] || "",
+      category: row[4] || "General",
+      tools: row[5] || "",
+      description: row[6] || "",
+      image: optimiseImageURL(row[7] || ""),
+      url: row[8] || "",
+      date: row[9] || ""
     };
-
-    return rows.map(values => ({
-      title: get(values, "project title"),
-      learner: get(values, "learner name"),
-      cohort: get(values, "cohort"),
-      category: get(values, "category"),
-      image: get(values, "image url"),
-      projectUrl: get(values, "project url")
-    })).filter(project =>
-      project.title && project.learner
-    );
   }
 
-  function showMessage(message) {
-    feed.innerHTML = `
-      <div class="pplaceholder"
-        style="grid-column:1/-1;padding:35px;text-align:center">
-        ${escapeHTML(message)}
-      </div>`;
+  function getFilteredProjects() {
+    const searchTerm = searchInput
+      ? searchInput.value.trim().toLowerCase()
+      : "";
 
-    count.textContent = "";
-    filters.innerHTML = "";
-  }
+    return allProjects.filter(project => {
+      const matchesCategory =
+        activeCategory === "All" ||
+        project.category.toLowerCase() === activeCategory.toLowerCase();
 
-  function renderFilters() {
-    const categories = [
-      "All",
-      ...new Set(projects.map(p => p.category).filter(Boolean))
-    ];
+      const searchableText = [
+        project.title,
+        project.learner,
+        project.cohort,
+        project.category,
+        project.tools,
+        project.description
+      ].join(" ").toLowerCase();
 
-    filters.innerHTML = categories.map(category => `
-      <button type="button"
-        class="pfilter ${category === activeCategory ? "active" : ""}"
-        data-category="${escapeHTML(category)}">
-        ${escapeHTML(category)}
-      </button>
-    `).join("");
-
-    filters.querySelectorAll("[data-category]").forEach(button => {
-      button.addEventListener("click", () => {
-        activeCategory = button.dataset.category;
-        renderFilters();
-        renderProjects();
-      });
+      return matchesCategory && searchableText.includes(searchTerm);
     });
   }
 
   function renderProjects() {
-    const term = search.value.trim().toLowerCase();
+    const filtered = getFilteredProjects();
+    const totalPages = Math.max(
+      1,
+      Math.ceil(filtered.length / PROJECTS_PER_PAGE)
+    );
 
-    const visible = projects.filter(project => {
-      const matchesCategory =
-        activeCategory === "All" ||
-        project.category === activeCategory;
+    currentPage = Math.min(currentPage, totalPages);
 
-      const searchable = [
-        project.title,
-        project.learner,
-        project.cohort,
-        project.category
-      ].join(" ").toLowerCase();
+    const start = (currentPage - 1) * PROJECTS_PER_PAGE;
+    const visibleProjects = filtered.slice(
+      start,
+      start + PROJECTS_PER_PAGE
+    );
 
-      return matchesCategory && searchable.includes(term);
-    });
-
-    count.textContent =
-      `${visible.length} project${visible.length === 1 ? "" : "s"}`;
-
-    if (!visible.length) {
+    if (!filtered.length) {
       feed.innerHTML = `
-        <div class="pplaceholder"
-          style="grid-column:1/-1;padding:35px;text-align:center">
-          No projects match your search. Try another keyword or category.
+        <div class="pstatus">
+          No projects found. Try another search or category.
+        </div>`;
+      renderPagination(0);
+      return;
+    }
+
+    feed.innerHTML = visibleProjects.map(project => {
+      const imageHTML = project.image
+        ? `<img
+             class="pimage"
+             src="${escapeHTML(project.image)}"
+             alt="${escapeHTML(project.title)}"
+             loading="lazy"
+             decoding="async"
+             width="640"
+             height="400"
+             onerror="this.parentElement.innerHTML='<div class=&quot;pplaceholder&quot;>🌍</div>'"
+           >`
+        : `<div class="pplaceholder">🌍</div>`;
+
+      const card = `
+        <article class="pcard">
+          <div class="pimagewrap">
+            ${imageHTML}
+          </div>
+
+          <div class="pbody">
+            <div class="pmeta">
+              <span class="pcategory">
+                ${escapeHTML(project.category)}
+              </span>
+            </div>
+
+            <h3>${escapeHTML(project.title)}</h3>
+
+            <p>
+              ${escapeHTML(project.learner)}
+              ${project.cohort
+                ? ` · ${escapeHTML(project.cohort)}`
+                : ""}
+            </p>
+
+            ${
+              validProjectURL(project.url)
+                ? `<a
+                     class="pmore"
+                     href="${escapeHTML(project.url)}"
+                     target="_blank"
+                     rel="noopener noreferrer"
+                   >Click for more ↗</a>`
+                : `<span class="pmore">Project link unavailable</span>`
+            }
+          </div>
+        </article>`;
+
+      return card;
+    }).join("");
+
+    renderPagination(filtered.length);
+  }
+
+  function renderPagination(totalItems) {
+    let pagination = document.getElementById("ppagination");
+
+    if (!pagination) {
+      pagination = document.createElement("nav");
+      pagination.id = "ppagination";
+      pagination.className = "ppagination";
+      pagination.setAttribute("aria-label", "Project pages");
+      feed.insertAdjacentElement("afterend", pagination);
+    }
+
+    const totalPages = Math.ceil(totalItems / PROJECTS_PER_PAGE);
+
+    if (totalPages <= 1) {
+      pagination.innerHTML = "";
+      return;
+    }
+
+    let buttons = `
+      <button type="button" data-page="${currentPage - 1}"
+        ${currentPage === 1 ? "disabled" : ""}>
+        Previous
+      </button>`;
+
+    for (let page = 1; page <= totalPages; page++) {
+      buttons += `
+        <button
+          type="button"
+          data-page="${page}"
+          class="${page === currentPage ? "active" : ""}"
+          ${page === currentPage ? 'aria-current="page"' : ""}
+        >${page}</button>`;
+    }
+
+    buttons += `
+      <button type="button" data-page="${currentPage + 1}"
+        ${currentPage === totalPages ? "disabled" : ""}>
+        Next
+      </button>`;
+
+    pagination.innerHTML = buttons;
+  }
+
+  function renderFilters() {
+    if (!filterContainer) return;
+
+    const categories = [
+      "All",
+      ...new Set(
+        allProjects
+          .map(project => project.category.trim())
+          .filter(Boolean)
+          .sort((a, b) => a.localeCompare(b))
+      )
+    ];
+
+    filterContainer.innerHTML = categories.map(category => `
+      <button
+        type="button"
+        class="${category === activeCategory ? "active" : ""}"
+        data-category="${escapeHTML(category)}"
+        aria-pressed="${category === activeCategory}"
+      >${escapeHTML(category)}</button>
+    `).join("");
+  }
+
+  // Search projects.
+  if (searchInput) {
+    searchInput.addEventListener("input", () => {
+      currentPage = 1;
+      renderProjects();
+    });
+  }
+
+  // Filter projects by category.
+  if (filterContainer) {
+    filterContainer.addEventListener("click", event => {
+      const button = event.target.closest("button[data-category]");
+      if (!button) return;
+
+      activeCategory = button.dataset.category;
+      currentPage = 1;
+
+      renderFilters();
+      renderProjects();
+    });
+  }
+
+  // Navigate between pages.
+  document.addEventListener("click", event => {
+    const button = event.target.closest(
+      "#ppagination button[data-page]"
+    );
+
+    if (!button || button.disabled) return;
+
+    currentPage = Number(button.dataset.page);
+    renderProjects();
+
+    feed.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  });
+
+  async function loadProjects() {
+    if (!CSV_URL) {
+      feed.innerHTML = `
+        <div class="pstatus">
+          Project data configuration was not found.
         </div>`;
       return;
     }
 
-    feed.innerHTML = visible.map(project => {
-      const image = imageURL(project.image);
-      const link = safeURL(project.projectUrl);
-
-      return `
-        <article class="pcard">
-
-          <div class="pimage">
-            ${image
-              ? `<img src="${escapeHTML(image)}"
-                  alt="${escapeHTML(project.title)}"
-                  loading="lazy"
-                  onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
-                 <div class="pplaceholder" style="display:none">
-                   Project image unavailable
-                 </div>`
-              : `<div class="pplaceholder">
-                   Project image coming soon
-                 </div>`}
-          </div>
-
-          <div class="pbody">
-
-            ${project.category
-              ? `<span class="pcategory">
-                   ${escapeHTML(project.category)}
-                 </span>`
-              : ""}
-
-            <h3>${escapeHTML(project.title)}</h3>
-
-            <p>${escapeHTML(project.learner)}</p>
-
-            ${project.cohort
-              ? `<div class="pmeta">
-                   <span>${escapeHTML(project.cohort)}</span>
-                 </div>`
-              : ""}
-
-            ${link
-              ? `<a class="btn"
-                   href="${escapeHTML(link)}"
-                   target="_blank"
-                   rel="noopener noreferrer">
-                   Click for more ↗
-                 </a>`
-              : `<span class="btn" aria-disabled="true"
-                   style="opacity:.6;cursor:default">
-                   Project link coming soon
-                 </span>`}
-
-          </div>
-        </article>`;
-    }).join("");
-  }
-
-  search.addEventListener("input", renderProjects);
-
-  async function loadProjects() {
-    if (!sheetUrl) {
-      showMessage("The project spreadsheet has not been configured yet.");
-      return;
-    }
-
-    showMessage("Loading learner projects...");
-
     try {
-      const response = await fetch(sheetUrl, {
-        cache: "no-store"
-      });
+      const response = await fetch(CSV_URL, { cache: "no-cache" });
 
       if (!response.ok) {
-        throw new Error("Spreadsheet could not be loaded.");
+        throw new Error(`Unable to load project data (${response.status}).`);
       }
 
-      const csv = await response.text();
-      const loaded = parseCSV(csv);
+      const csvText = await response.text();
+      const rows = parseCSV(csvText);
 
-      if (!loaded.length) {
-        showMessage(
-          "No learner projects have been published yet. Please check back soon."
-        );
+      // Skip the spreadsheet header.
+      allProjects = rows.slice(1)
+        .filter(row => row[1] || row[2])
+        .map(getProjectData);
+
+      if (!allProjects.length) {
+        feed.innerHTML = `
+          <div class="pstatus">
+            No learner projects have been published yet.
+          </div>`;
         return;
       }
 
-      projects = loaded;
       renderFilters();
       renderProjects();
 
     } catch (error) {
-      console.error("Project Gallery:", error);
+      console.error("Project Gallery error:", error);
 
-      showMessage(
-        "Projects could not be loaded right now. Please refresh the page later."
-      );
+      feed.innerHTML = `
+        <div class="pstatus">
+          We couldn't load learner projects.
+          Please refresh the page and try again.
+        </div>`;
     }
   }
 

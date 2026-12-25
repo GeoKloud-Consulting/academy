@@ -1,0 +1,36 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+**/.dev.vars
+**/.npmrc
+
+# Supabase local metadata
+supabase/.temp/
+
+# Dependencies and generated tooling
+node_modules/
+**/node_modules/
+.wrangler/
+**/.wrangler/
+
+# Backups and temporary versions
+backups/
+**/backup-*/
+**/*backup*
+**/*.before-admin-gate
+**/*.pre-stage*
+
+# Unpublished content
+/blog-cohort-3/
+
+# Local workspace configuration
+*.code-workspace
+
+# Generated audit reports
+broken-images.csv
+broken-links.csv
+external-links-report.csv
+
+# Generated Wrangler declarations
+**/worker-configuration.d.ts

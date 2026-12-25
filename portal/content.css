@@ -1,0 +1,142 @@
+.content-workspace {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #e8edf2;
+}
+
+.content-heading,
+.content-record-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+}
+
+.content-heading h2,
+.content-section h3 {
+  margin: 0 0 8px;
+}
+
+.content-cohort-selector {
+  display: grid;
+  gap: 8px;
+  max-width: 460px;
+  margin: 20px 0;
+}
+
+.content-cohort-selector label,
+.content-form label {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.content-cohort-selector select,
+.content-form input,
+.content-form select,
+.content-form textarea {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d6dee7;
+  border-radius: 9px;
+  background: #fff;
+  color: #172638;
+  font: inherit;
+}
+
+.content-form {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  margin: 14px 0 24px;
+  border: 1px solid #e5ebf1;
+  border-radius: 13px;
+  background: #fbfcfe;
+}
+
+.content-form textarea {
+  resize: vertical;
+}
+
+.content-section {
+  margin-top: 28px;
+}
+
+.content-record-list {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.content-record {
+  padding: 18px;
+  border: 1px solid #e5ebf1;
+  border-radius: 12px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.content-record h4 {
+  margin: 0 0 8px;
+  color: #123e5d;
+}
+
+.content-record p {
+  color: #586b7d;
+  line-height: 1.6;
+}
+
+.content-record a {
+  display: inline-block;
+  margin-top: 8px;
+  color: #176d80;
+  font-weight: 700;
+}
+
+.content-status {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #edf3f7;
+  color: #36566c;
+  font-size: 11px;
+  text-transform: capitalize;
+}
+
+.lesson-body {
+  margin-top: 14px;
+  color: #35495b;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+
+.session-recordings {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.recording-form {
+  margin-top: 18px;
+  background: #f5f8fb;
+}
+
+.recording-form h4 {
+  margin-bottom: 4px;
+}
+
+.content-workspace .message.error {
+  color: #a23c32;
+}
+
+@media (max-width: 600px) {
+  .content-heading,
+  .content-record-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .content-form {
+    padding: 15px;
+  }
+}

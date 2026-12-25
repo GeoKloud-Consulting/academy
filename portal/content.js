@@ -1,0 +1,851 @@
+(() => {
+  "use strict";
+
+  let db;
+  let role;
+  let user;
+  let cohorts = [];
+  let activeCohortId = "";
+  let lessons = [];
+  let resources = [];
+  let sessions = [];
+  let recordings = [];
+  let editingLessonId = null;
+
+  const $ = id => document.getElementById(id);
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  function setMessage(text, error = false) {
+    const el = $("content-message");
+    if (!el) return;
+    el.textContent = text;
+    el.classList.toggle("error", error);
+  }
+
+  function isManager() {
+    return role === "administrator" || role === "mentor";
+  }
+
+  function getRoot() {
+    return $("content-workspace");
+  }
+
+  function renderWorkspace() {
+    const panel = role === "administrator"
+      ? $("admin-view-learning")
+      : role === "mentor"
+        ? $("mentor-panel")
+        : $("mentee-panel");
+
+    if (!panel) return;
+
+    let root = $("content-workspace");
+
+    if (!root) {
+      root = document.createElement("section");
+      root.id = "content-workspace";
+      root.className = "content-workspace";
+      panel.appendChild(root);
+    }
+
+    root.innerHTML = `
+      <div class="content-heading">
+        <div>
+          <h2>Learning workspace</h2>
+          <p class="muted">
+            Lessons, learning materials, live sessions and recordings.
+          </p>
+        </div>
+      </div>
+
+      <div class="content-cohort-selector">
+        <label for="content-cohort">Select cohort</label>
+        <select id="content-cohort">
+          <option value="">Choose a cohort</option>
+          ${cohorts.map(c => `
+            <option value="${escapeHTML(c.id)}">
+              ${escapeHTML(c.name)}
+            </option>
+          `).join("")}
+        </select>
+      </div>
+
+      <p id="content-message" class="message" role="status"
+        aria-live="polite"></p>
+
+      <div id="content-sections" class="content-sections">
+        <p class="empty-state">Select a cohort to access its learning workspace.</p>
+      </div>
+    `;
+
+    $("content-cohort").addEventListener("change", async event => {
+      activeCohortId = event.target.value;
+      editingLessonId = null;
+
+      if (activeCohortId) {
+        await loadCohortContent();
+      } else {
+        $("content-sections").innerHTML =
+          '<p class="empty-state">Select a cohort to continue.</p>';
+      }
+    });
+
+    if (cohorts.length === 1) {
+      $("content-cohort").value = cohorts[0].id;
+      activeCohortId = cohorts[0].id;
+      loadCohortContent();
+    }
+  }
+
+  async function loadCohorts() {
+    let result;
+
+    if (role === "administrator") {
+      result = await db
+        .from("cohorts")
+        .select("id,name,status,programmes(name)")
+        .neq("status", "archived")
+        .order("created_at", { ascending: false });
+    } else if (role === "mentor") {
+      result = await db
+        .from("mentor_assignments")
+        .select("cohorts(id,name,status,programmes(name))")
+        .eq("mentor_id", user.id);
+    } else {
+      result = await db
+        .from("memberships")
+        .select("cohorts(id,name,status,programmes(name))")
+        .eq("mentee_id", user.id)
+        .eq("status", "active");
+    }
+
+    if (result.error) throw result.error;
+
+    if (role === "administrator") {
+      cohorts = result.data || [];
+    } else {
+      cohorts = (result.data || [])
+        .map(row => row.cohorts)
+        .filter(Boolean);
+    }
+
+    renderWorkspace();
+  }
+
+  async function loadCohortContent() {
+    const container = $("content-sections");
+    if (!container) return;
+
+    container.innerHTML = '<p class="muted">Loading learning content...</p>';
+    setMessage("");
+
+    try {
+      const [lessonResult, resourceResult, sessionResult] =
+        await Promise.all([
+          db.from("lessons")
+            .select("*")
+            .eq("cohort_id", activeCohortId)
+            .order("sort_order", { ascending: true }),
+
+          db.from("learning_resources")
+            .select("*")
+            .eq("cohort_id", activeCohortId)
+            .order("created_at", { ascending: false }),
+
+          db.from("live_sessions")
+            .select("*")
+            .eq("cohort_id", activeCohortId)
+            .order("starts_at", { ascending: true })
+        ]);
+
+      if (lessonResult.error) throw lessonResult.error;
+      if (resourceResult.error) throw resourceResult.error;
+      if (sessionResult.error) throw sessionResult.error;
+
+      lessons = lessonResult.data || [];
+      resources = resourceResult.data || [];
+      sessions = sessionResult.data || [];
+
+      const sessionIds = sessions.map(s => s.id);
+
+      if (sessionIds.length) {
+        const recordingResult = await db
+          .from("recordings")
+          .select("*")
+          .in("session_id", sessionIds)
+          .order("created_at", { ascending: false });
+
+        if (recordingResult.error) throw recordingResult.error;
+        recordings = recordingResult.data || [];
+      } else {
+        recordings = [];
+      }
+
+      renderContent();
+    } catch (error) {
+      container.innerHTML =
+        '<p class="empty-state">Could not load this cohort\'s learning content.</p>';
+      setMessage(error.message, true);
+    }
+  }
+
+  function renderContent() {
+    const container = $("content-sections");
+    const manager = isManager();
+
+    container.innerHTML = `
+      ${manager ? renderLessonForm() : ""}
+      <section class="content-section">
+        <h3>Lessons</h3>
+        <div class="content-record-list">
+          ${lessons.length
+            ? lessons.map(renderLesson).join("")
+            : '<p class="empty-state">No lessons are available yet.</p>'}
+        </div>
+      </section>
+
+      ${manager ? renderResourceForm() : ""}
+      <section class="content-section">
+        <h3>Learning resources</h3>
+        <div class="content-record-list">
+          ${resources.length
+            ? resources.map(renderResource).join("")
+            : '<p class="empty-state">No learning resources are available.</p>'}
+        </div>
+      </section>
+
+      ${manager ? renderSessionForm() : ""}
+      <section class="content-section">
+        <h3>Live sessions</h3>
+        <div class="content-record-list">
+          ${sessions.length
+            ? sessions.map(renderSession).join("")
+            : '<p class="empty-state">No live sessions have been scheduled.</p>'}
+        </div>
+      </section>
+    `;
+
+    bindContentEvents();
+  }
+
+  function renderLessonForm() {
+    const lesson = lessons.find(l => l.id === editingLessonId);
+
+    return `
+      <section class="content-section">
+        <h3>${lesson ? "Edit lesson" : "Create a lesson"}</h3>
+
+        <form id="lesson-form" class="content-form">
+          <label for="lesson-title">Lesson title</label>
+          <input id="lesson-title" required maxlength="200"
+            value="${escapeHTML(lesson?.title || "")}">
+
+          <label for="lesson-description">Description</label>
+          <textarea id="lesson-description" rows="2">${escapeHTML(
+            lesson?.description || ""
+          )}</textarea>
+
+          <label for="lesson-content">Lesson content / instructions</label>
+          <textarea id="lesson-content" rows="6">${escapeHTML(
+            lesson?.content || ""
+          )}</textarea>
+
+          <div class="form-grid">
+            <div>
+              <label for="lesson-order">Display order</label>
+              <input id="lesson-order" type="number" min="0"
+                value="${escapeHTML(lesson?.sort_order ?? 0)}">
+            </div>
+            <div>
+              <label for="lesson-status">Publication status</label>
+              <select id="lesson-status">
+                <option value="draft" ${lesson?.status !== "published" ? "selected" : ""}>Draft</option>
+                <option value="published" ${lesson?.status === "published" ? "selected" : ""}>Published</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit">${lesson ? "Save lesson" : "Create lesson"}</button>
+            ${lesson ? `
+              <button type="button" id="lesson-cancel" class="button-secondary">
+                Cancel
+              </button>
+            ` : ""}
+          </div>
+        </form>
+      </section>
+    `;
+  }
+
+  function renderLesson(lesson) {
+    return `
+      <article class="content-record">
+        <div class="content-record-header">
+          <div>
+            <h4>${escapeHTML(lesson.title)}</h4>
+            <span class="content-status">${escapeHTML(lesson.status)}</span>
+          </div>
+          ${isManager() ? `
+            <button type="button" class="button-secondary"
+              data-edit-lesson="${escapeHTML(lesson.id)}">Edit</button>
+          ` : ""}
+        </div>
+        ${lesson.description ? `<p>${escapeHTML(lesson.description)}</p>` : ""}
+        <div class="lesson-body">${escapeHTML(lesson.content || "")}</div>
+      </article>
+    `;
+  }
+
+  function renderResourceForm() {
+    return `
+      <section class="content-section">
+        <h3>Add a learning resource</h3>
+
+        <form id="resource-form" class="content-form">
+          <label for="resource-title">Resource title</label>
+          <input id="resource-title" required maxlength="200">
+
+          <label for="resource-description">Description</label>
+          <textarea id="resource-description" rows="2"></textarea>
+
+          <label for="resource-lesson">Attach to lesson (optional)</label>
+          <select id="resource-lesson">
+            <option value="">General cohort resource</option>
+            ${lessons.map(l => `
+              <option value="${escapeHTML(l.id)}">${escapeHTML(l.title)}</option>
+            `).join("")}
+          </select>
+
+          <label for="resource-type">Resource type</label>
+          <select id="resource-type">
+            <option value="link">External links</option>
+            <option value="file">Upload a file</option>
+          </select>
+
+          <div id="resource-link-field">
+            <label for="resource-urls">Resource URLs (one per line, maximum 5)</label>
+            <textarea id="resource-urls" rows="5"
+              placeholder="https://example.com/resource-1&#10;https://example.com/resource-2"></textarea>
+            <small>You can add up to five links to this resource.</small>
+          </div>
+
+          <div id="resource-file-field" class="hidden">
+            <label for="resource-file">Select file</label>
+            <input id="resource-file" type="file">
+          </div>
+
+          <button type="submit">Add resource</button>
+        </form>
+      </section>
+    `;
+  }
+
+  function renderResource(resource) {
+    const resourceLinks = Array.isArray(resource.links) && resource.links.length
+      ? resource.links
+      : (resource.external_url ? [resource.external_url] : []);
+
+    return `
+      <article class="content-record">
+        <h4>${escapeHTML(resource.title)}</h4>
+        ${resource.description ? `<p>${escapeHTML(resource.description)}</p>` : ""}
+
+        ${resource.resource_type === "file" ? `
+          <button type="button" class="button-secondary"
+            data-open-resource="${escapeHTML(resource.id)}">
+            Download file
+          </button>
+        ` : `
+          <div class="resource-links">
+            ${resourceLinks.map((url, index) => {
+              const safeUrl = String(url || "").trim();
+              if (!safeUrl.startsWith("https://")) return "";
+              return `
+                <a href="${escapeHTML(safeUrl)}"
+                  target="_blank" rel="noopener noreferrer">
+                  <span>Open link ${index + 1}</span>
+                </a>
+              `;
+            }).join("")}
+          </div>
+        `}
+      </article>
+    `;
+  }
+
+  function renderSessionForm() {
+    return `
+      <section class="content-section">
+        <h3>Schedule a live session</h3>
+
+        <form id="session-form" class="content-form">
+          <label for="session-title">Session title</label>
+          <input id="session-title" required maxlength="200">
+
+          <label for="session-description">Description</label>
+          <textarea id="session-description" rows="2"></textarea>
+
+          <div class="form-grid">
+            <div>
+              <label for="session-start">Start date and time</label>
+              <input id="session-start" type="datetime-local" required>
+            </div>
+            <div>
+              <label for="session-end">End date and time</label>
+              <input id="session-end" type="datetime-local" required>
+            </div>
+          </div>
+
+          <label for="session-platform">Meeting platform</label>
+          <select id="session-platform">
+            <option value="Google Meet">Google Meet</option>
+            <option value="Zoom">Zoom</option>
+            <option value="Other">Other</option>
+          </select>
+
+          <div id="session-password-field" class="hidden">
+            <label for="session-password">Zoom meeting passcode (optional)</label>
+            <input id="session-password" type="text" autocomplete="off">
+          </div>
+
+          <label for="session-url">Meeting link (HTTPS)</label>
+          <input id="session-url" type="url" placeholder="https://" required>
+
+          <button type="submit">Schedule session</button>
+        </form>
+      </section>
+    `;
+  }
+
+  function renderSession(session) {
+    const sessionRecordings = recordings.filter(
+      r => r.session_id === session.id
+    );
+
+    return `
+      <article class="content-record">
+        <h4>${escapeHTML(session.title)}</h4>
+        ${session.description ? `<p>${escapeHTML(session.description)}</p>` : ""}
+        <p><strong>Starts:</strong> ${escapeHTML(
+          new Date(session.starts_at).toLocaleString()
+        )}</p>
+        <p><strong>Ends:</strong> ${escapeHTML(
+          new Date(session.ends_at).toLocaleString()
+        )}</p>
+        <p><strong>Status:</strong> ${escapeHTML(session.status)}</p>
+
+        ${session.meeting_platform ? `
+          <p><strong>Platform:</strong> ${escapeHTML(session.meeting_platform)}</p>
+        ` : ""}
+
+        ${session.meeting_password ? `
+          <p class="access-code">
+            <strong>Meeting passcode:</strong>
+            <code>${escapeHTML(session.meeting_password)}</code>
+          </p>
+        ` : ""}
+
+        ${session.status === "scheduled" && session.meeting_url ? `
+          <a href="${escapeHTML(session.meeting_url)}"
+            target="_blank" rel="noopener noreferrer">
+            Join ${escapeHTML(session.meeting_platform || "meeting")}
+          </a>
+        ` : ""}
+
+        ${sessionRecordings.length ? `
+          <div class="session-recordings">
+            <strong>Recordings</strong>
+            ${sessionRecordings.map(r => `
+              <div class="recording-item">
+                <button type="button" class="button-secondary"
+                  data-open-recording="${escapeHTML(r.id)}">
+                  ${escapeHTML(r.title)}
+                </button>
+                ${r.access_password ? `
+                  <p class="access-code">
+                    <strong>Recording password:</strong>
+                    <code>${escapeHTML(r.access_password)}</code>
+                  </p>
+                ` : ""}
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+
+        ${isManager() ? `
+          <form class="recording-form content-form"
+            data-recording-session="${escapeHTML(session.id)}">
+            <h4>Add a recording</h4>
+
+            <label>Recording title</label>
+            <input name="title" required maxlength="200">
+
+            <label>Recording type</label>
+            <select name="type">
+              <option value="link">External link</option>
+              <option value="file">Upload file</option>
+            </select>
+
+            <div class="recording-link-field">
+              <label>Recording URL (HTTPS)</label>
+              <input name="url" type="url" placeholder="https://">
+
+              <label>Recording password (optional)</label>
+              <input name="password" type="text" autocomplete="off">
+            </div>
+
+            <div class="recording-file-field hidden">
+              <label>Recording file</label>
+              <input name="file" type="file">
+            </div>
+
+            <button type="submit">Add recording</button>
+          </form>
+        ` : ""}
+      </article>
+    `;
+  }
+
+  function bindContentEvents() {
+    const lessonForm = $("lesson-form");
+    if (lessonForm) lessonForm.addEventListener("submit", saveLesson);
+
+    $("lesson-cancel")?.addEventListener("click", () => {
+      editingLessonId = null;
+      renderContent();
+    });
+
+    document.querySelectorAll("[data-edit-lesson]").forEach(button => {
+      button.addEventListener("click", () => {
+        editingLessonId = button.dataset.editLesson;
+        renderContent();
+        $("lesson-form")?.scrollIntoView({ behavior: "smooth" });
+      });
+    });
+
+    const resourceType = $("resource-type");
+    if (resourceType) {
+      resourceType.addEventListener("change", () => {
+        $("resource-link-field").classList.toggle(
+          "hidden", resourceType.value !== "link"
+        );
+        $("resource-file-field").classList.toggle(
+          "hidden", resourceType.value !== "file"
+        );
+      });
+      $("resource-form").addEventListener("submit", saveResource);
+    }
+
+    const sessionPlatform = $("session-platform");
+    if (sessionPlatform) {
+      sessionPlatform.addEventListener("change", () => {
+        $("session-password-field")?.classList.toggle(
+          "hidden", sessionPlatform.value !== "Zoom"
+        );
+      });
+    }
+
+    $("session-form")?.addEventListener("submit", saveSession);
+
+    document.querySelectorAll(".recording-form").forEach(form => {
+      const type = form.querySelector('[name="type"]');
+      type.addEventListener("change", () => {
+        form.querySelector(".recording-link-field").classList.toggle(
+          "hidden", type.value !== "link"
+        );
+        form.querySelector(".recording-file-field").classList.toggle(
+          "hidden", type.value !== "file"
+        );
+      });
+      form.addEventListener("submit", saveRecording);
+    });
+
+    document.querySelectorAll("[data-open-resource]").forEach(button => {
+      button.addEventListener("click", () =>
+        openStoredRecord("learning_resources", button.dataset.openResource)
+      );
+    });
+
+    document.querySelectorAll("[data-open-recording]").forEach(button => {
+      button.addEventListener("click", () =>
+        openStoredRecord("recordings", button.dataset.openRecording)
+      );
+    });
+  }
+
+  async function saveLesson(event) {
+    event.preventDefault();
+
+    const existing = lessons.find(l => l.id === editingLessonId);
+
+    const payload = {
+      cohort_id: activeCohortId,
+      title: $("lesson-title").value.trim(),
+      description: $("lesson-description").value.trim() || null,
+      content: $("lesson-content").value.trim() || null,
+      sort_order: Number($("lesson-order").value || 0),
+      status: $("lesson-status").value,
+      updated_by: user.id
+    };
+
+    if (!payload.title) return;
+
+    if (!isManager()) return;
+
+    try {
+      let result;
+
+      if (existing) {
+        result = await db.from("lessons")
+          .update(payload)
+          .eq("id", existing.id)
+          .select("id")
+          .maybeSingle();
+      } else {
+        result = await db.from("lessons")
+          .insert({ ...payload, created_by: user.id })
+          .select("id")
+          .single();
+      }
+
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error("No lesson was saved. Check permissions.");
+
+      editingLessonId = null;
+      await loadCohortContent();
+      setMessage(existing ? "Lesson updated." : "Lesson created.");
+    } catch (error) {
+      setMessage("Lesson could not be saved: " + error.message, true);
+    }
+  }
+
+  async function uploadFile(file) {
+    if (!file) throw new Error("Please select a file.");
+
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = `${activeCohortId}/${crypto.randomUUID()}-${safeName}`;
+
+    const { error } = await db.storage
+      .from("learning-content")
+      .upload(path, file, { upsert: false });
+
+    if (error) throw error;
+
+    return path;
+  }
+
+  async function saveResource(event) {
+    event.preventDefault();
+
+    const type = $("resource-type").value;
+    const file = $("resource-file").files[0];
+    const rawUrls = $("resource-urls")?.value || "";
+
+    try {
+      let storagePath = null;
+      let externalUrl = null;
+      let links = [];
+
+      if (type === "file") {
+        if (!file) throw new Error("Select a file to upload.");
+        storagePath = await uploadFile(file);
+      } else {
+        links = rawUrls.split(/\r?\n/)
+          .map(url => url.trim())
+          .filter(Boolean);
+
+        if (!links.length) throw new Error("Enter at least one resource URL.");
+        if (links.length > 5) throw new Error("A resource can contain a maximum of five links.");
+
+        links.forEach(validateHttpsUrl);
+        externalUrl = links[0];
+      }
+
+      const payload = {
+        cohort_id: activeCohortId,
+        lesson_id: $("resource-lesson").value || null,
+        title: $("resource-title").value.trim(),
+        description: $("resource-description").value.trim() || null,
+        resource_type: type,
+        storage_path: storagePath,
+        external_url: externalUrl,
+        links,
+        is_published: true,
+        created_by: user.id
+      };
+
+      if (!payload.title) throw new Error("Enter a resource title.");
+
+      const { error } = await db.from("learning_resources").insert(payload);
+      if (error) throw error;
+
+      await loadCohortContent();
+      setMessage("Learning resource added.");
+    } catch (error) {
+      setMessage("Resource could not be saved: " + error.message, true);
+    }
+  }
+
+  async function saveSession(event) {
+    event.preventDefault();
+
+    const start = new Date($("session-start").value);
+    const end = new Date($("session-end").value);
+    const url = $("session-url").value.trim();
+    const platform = $("session-platform").value;
+
+    try {
+      validateHttpsUrl(url);
+
+      if (!Number.isFinite(start.getTime()) ||
+          !Number.isFinite(end.getTime()) || end <= start) {
+        throw new Error("The session end must be later than its start.");
+      }
+
+      const payload = {
+        cohort_id: activeCohortId,
+        title: $("session-title").value.trim(),
+        description: $("session-description").value.trim() || null,
+        starts_at: start.toISOString(),
+        ends_at: end.toISOString(),
+        meeting_platform: platform,
+        meeting_url: url,
+        meeting_password: platform === "Zoom"
+          ? ($("session-password").value.trim() || null)
+          : null,
+        status: "scheduled",
+        created_by: user.id
+      };
+
+      if (!payload.title) throw new Error("Enter a session title.");
+
+      const { error } = await db.from("live_sessions").insert(payload);
+      if (error) throw error;
+
+      await loadCohortContent();
+      setMessage("Live session scheduled.");
+    } catch (error) {
+      setMessage("Session could not be saved: " + error.message, true);
+    }
+  }
+
+  async function saveRecording(event) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const sessionId = form.dataset.recordingSession;
+    const type = form.querySelector('[name="type"]').value;
+    const title = form.querySelector('[name="title"]').value.trim();
+    const url = form.querySelector('[name="url"]').value.trim();
+    const password = form.querySelector('[name="password"]')?.value.trim() || "";
+    const file = form.querySelector('[name="file"]').files[0];
+
+    try {
+      let storagePath = null;
+      let externalUrl = null;
+
+      if (type === "file") {
+        if (!file) throw new Error("Select a recording file.");
+        storagePath = await uploadFile(file);
+      } else {
+        validateHttpsUrl(url);
+        externalUrl = url;
+      }
+
+      if (!title) throw new Error("Enter a recording title.");
+
+      const { error } = await db.from("recordings").insert({
+        session_id: sessionId,
+        title,
+        recording_type: type,
+        storage_path: storagePath,
+        external_url: externalUrl,
+        access_password: type === "link" ? (password || null) : null,
+        is_published: true,
+        created_by: user.id
+      });
+
+      if (error) throw error;
+
+      await loadCohortContent();
+      setMessage("Recording added.");
+    } catch (error) {
+      setMessage("Recording could not be saved: " + error.message, true);
+    }
+  }
+
+  function validateHttpsUrl(value) {
+    let parsed;
+
+    try {
+      parsed = new URL(value);
+    } catch {
+      throw new Error("Enter a valid URL.");
+    }
+
+    if (parsed.protocol !== "https:") {
+      throw new Error("Only HTTPS links are accepted.");
+    }
+  }
+
+  async function openStoredRecord(table, id) {
+    try {
+      const record = table === "learning_resources"
+        ? resources.find(r => r.id === id)
+        : recordings.find(r => r.id === id);
+
+      if (!record) throw new Error("Record not found.");
+
+      const isFile = table === "learning_resources"
+        ? record.resource_type === "file"
+        : record.recording_type === "file";
+
+      if (!isFile) {
+        validateHttpsUrl(record.external_url);
+        window.open(record.external_url, "_blank", "noopener,noreferrer");
+        return;
+      }
+
+      if (!record.storage_path) throw new Error("File path is missing.");
+
+      const { data, error } = await db.storage
+        .from("learning-content")
+        .createSignedUrl(record.storage_path, 300);
+
+      if (error) throw error;
+
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      setMessage("Could not open this resource: " + error.message, true);
+    }
+  }
+
+  window.addEventListener("gk:portal-ready", async event => {
+    if (window.GK_CONTENT_INITIALISED) return;
+
+    db = window.GK_PORTAL_DB;
+    role = event.detail?.role;
+    user = event.detail?.user;
+
+    if (!db || !user ||
+        !["administrator", "mentor", "mentee"].includes(role)) return;
+
+    window.GK_CONTENT_INITIALISED = true;
+
+    try {
+      await loadCohorts();
+    } catch (error) {
+      setMessage("Could not load cohorts: " + error.message, true);
+    }
+  });
+})();

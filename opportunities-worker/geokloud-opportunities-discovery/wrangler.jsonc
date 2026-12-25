@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "geokloud-opportunities-discovery",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-19",
+  "compatibility_flags": [
+    "global_fetch_strictly_public"
+  ],
+  "vars": {
+    "SUPABASE_URL": "https://vvhkensvmoeacprygxqz.supabase.co"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

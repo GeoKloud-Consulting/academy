@@ -1,0 +1,468 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Opportunities Admin | GeoKloud Academy</title>
+    <meta name="robots" content="noindex, nofollow">
+
+    <link rel="stylesheet" href="/site.css">
+
+    <style>
+        body { background: #f6f7f9; }
+
+        .admin-wrap {
+            max-width: 1200px;
+            margin: 45px auto;
+            padding: 0 20px;
+        }
+
+        .admin-login-page {
+            min-height: 75vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        .admin-login-card, .admin-panel {
+            background: white;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: 0 5px 25px rgba(0,0,0,.05);
+        }
+
+        .admin-login-card { width: 100%; max-width: 440px; }
+
+        .admin-login-card h1 { margin-bottom: 10px; }
+
+        .admin-login-card > p { color: #667085; margin-bottom: 25px; }
+
+        .admin-form-group { margin-bottom: 17px; }
+
+        .admin-form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 7px;
+        }
+
+        .admin-form-group input,
+        .admin-form-group select,
+        .admin-form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d0d5dd;
+            border-radius: 7px;
+            font: inherit;
+            box-sizing: border-box;
+            background: white;
+        }
+
+        .admin-form-group textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .admin-submit, .admin-button {
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 7px;
+            background: #111;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .admin-submit { width: 100%; }
+
+        .admin-button.secondary {
+            background: #e9edf2;
+            color: #222;
+        }
+
+        .admin-button.danger { background: #b42318; }
+
+        .admin-submit:disabled, .admin-button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .admin-message {
+            display: none;
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 7px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .admin-message.error {
+            display: block;
+            background: #fff0f0;
+            color: #b42318;
+        }
+
+        .admin-message.success {
+            display: block;
+            background: #ecfdf3;
+            color: #027a48;
+        }
+
+        .admin-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+
+        .admin-top p { color: #667085; margin-top: 5px; }
+
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .admin-stat {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0,0,0,.04);
+        }
+
+        .admin-stat strong {
+            display: block;
+            font-size: 28px;
+            margin-top: 7px;
+        }
+
+        .admin-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.3fr;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .admin-panel h2 { margin-bottom: 20px; font-size: 21px; }
+
+        .admin-two {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .admin-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            margin: 15px 0;
+        }
+
+        .admin-checkbox input { width: auto; }
+
+        .admin-list-toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .admin-list-toolbar input,
+        .admin-list-toolbar select {
+            padding: 10px;
+            border: 1px solid #d0d5dd;
+            border-radius: 7px;
+            font: inherit;
+            min-width: 130px;
+        }
+
+        .admin-item {
+            border: 1px solid #e4e7ec;
+            border-radius: 9px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .admin-item h3 { font-size: 17px; margin-bottom: 6px; }
+
+        .admin-item p {
+            color: #667085;
+            font-size: 13px;
+            margin: 4px 0;
+        }
+
+        .admin-item-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .admin-item-actions button {
+            padding: 8px 11px;
+            border: 0;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .admin-item-actions .edit { background: #e9edf2; }
+        .admin-item-actions .approve { background: #e6f4ea; color: #176b35; }
+        .admin-item-actions .publish { background: #111; color: white; }
+        .admin-item-actions .reject { background: #fff0f0; color: #b42318; }
+
+        .admin-empty {
+            padding: 25px;
+            text-align: center;
+            color: #667085;
+            background: #f8f9fb;
+            border-radius: 8px;
+        }
+
+        .admin-back {
+            display: inline-block;
+            margin-top: 20px;
+            color: #475467;
+            text-decoration: none;
+        }
+
+        .admin-hidden { display: none !important; }
+
+        @media (max-width: 850px) {
+            .admin-grid { grid-template-columns: 1fr; }
+            .admin-stats { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 480px) {
+            .admin-login-card, .admin-panel { padding: 22px; }
+            .admin-two { grid-template-columns: 1fr; }
+            .admin-stats { gap: 9px; }
+            .admin-stat { padding: 14px; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- LOGIN -->
+    <main id="loginSection" class="admin-login-page">
+        <section class="admin-login-card">
+            <h1>Administrator Login</h1>
+            <p>Sign in to manage GeoKloud Academy's Opportunities Board.</p>
+
+            <form id="adminLoginForm">
+                <div class="admin-form-group">
+                    <label for="adminEmail">Email address</label>
+                    <input type="email" id="adminEmail" required autocomplete="username">
+                </div>
+
+                <div class="admin-form-group">
+                    <label for="adminPassword">Password</label>
+                    <input type="password" id="adminPassword" required autocomplete="current-password">
+                </div>
+
+                <button type="submit" class="admin-submit" id="adminLoginButton">
+                    Sign In
+                </button>
+
+                <div id="adminMessage" class="admin-message" role="status" aria-live="polite"></div>
+            </form>
+
+            <a href="/opportunities/" class="admin-back">← Back to Opportunities Board</a>
+        </section>
+    </main>
+
+    <!-- DASHBOARD -->
+    <main id="dashboardSection" class="admin-wrap admin-hidden">
+
+        <header class="admin-top">
+            <div>
+                <h1>Opportunities Dashboard</h1>
+                <p>Manage, review and publish opportunities.</p>
+                <p id="adminUserEmail"></p>
+            </div>
+
+            <button id="adminSignOut" class="admin-button secondary" type="button">
+                Sign Out
+            </button>
+        </header>
+
+        <section class="admin-stats">
+            <div class="admin-stat">Total listings<strong id="statTotal">0</strong></div>
+            <div class="admin-stat">Pending review<strong id="statPending">0</strong></div>
+            <div class="admin-stat">Published<strong id="statPublished">0</strong></div>
+            <div class="admin-stat">Archived<strong id="statArchived">0</strong></div>
+        </section>
+
+        <div class="admin-grid">
+
+            <!-- CREATE / EDIT FORM -->
+            <section class="admin-panel">
+                <h2 id="formHeading">Add Opportunity</h2>
+
+                <form id="opportunityForm">
+                    <input type="hidden" id="opportunityId">
+
+                    <div class="admin-form-group">
+                        <label for="oppTitle">Opportunity title *</label>
+                        <input id="oppTitle" required maxlength="250">
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="oppOrganisation">Organisation *</label>
+                        <input id="oppOrganisation" required maxlength="200">
+                    </div>
+
+                    <div class="admin-two">
+                        <div class="admin-form-group">
+                            <label for="oppCategory">Category *</label>
+                            <select id="oppCategory" required>
+                                <option value="">Select category</option>
+                                <option>Scholarships</option>
+                                <option>Internships</option>
+                                <option>Jobs & Careers</option>
+                                <option>Research</option>
+                                <option>Competitions</option>
+                                <option>Conferences & Events</option>
+                                <option>Fellowships</option>
+                                <option>Grants</option>
+                                <option>Training</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+
+                        <div class="admin-form-group">
+                            <label for="oppCountry">Country</label>
+                            <input id="oppCountry" placeholder="e.g. Nigeria">
+                        </div>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="oppLocation">Location</label>
+                        <input id="oppLocation" placeholder="e.g. Abuja / Remote">
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="oppDescription">Description</label>
+                        <textarea id="oppDescription"></textarea>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="oppEligibility">Eligibility</label>
+                        <textarea id="oppEligibility"></textarea>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="oppFunding">Funding details</label>
+                        <textarea id="oppFunding"></textarea>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="oppRequirements">Requirements</label>
+                        <textarea id="oppRequirements"></textarea>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="oppDocuments">Required documents</label>
+                        <textarea id="oppDocuments"></textarea>
+                    </div>
+
+                    <div class="admin-two">
+                        <div class="admin-form-group">
+                            <label for="oppDeadline">Deadline</label>
+                            <input type="datetime-local" id="oppDeadline">
+                        </div>
+
+                        <div class="admin-form-group">
+                            <label for="oppStatus">Status</label>
+                            <select id="oppStatus">
+                                <option value="pending">Pending</option>
+                                <option value="approved">Approved</option>
+                                <option value="published">Published</option>
+                                <option value="rejected">Rejected</option>
+                                <option value="expired">Expired</option>
+                                <option value="archived">Archived</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="oppApplication">Official application URL *</label>
+                        <input type="url" id="oppApplication" required placeholder="https://">
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="oppSource">Source URL</label>
+                        <input type="url" id="oppSource" placeholder="https://">
+                    </div>
+
+                    <div class="admin-form-group">
+                        <label for="oppVerification">Verification notes</label>
+                        <textarea id="oppVerification"></textarea>
+                    </div>
+
+                    <label class="admin-checkbox">
+                        <input type="checkbox" id="oppVerified">
+                        Verified opportunity
+                    </label>
+
+                    <label class="admin-checkbox">
+                        <input type="checkbox" id="oppFeatured">
+                        Feature this opportunity
+                    </label>
+
+                    <button type="submit" class="admin-submit" id="saveOpportunity">
+                        Save Opportunity
+                    </button>
+
+                    <button type="button" class="admin-button secondary admin-hidden" id="cancelEdit">
+                        Cancel Editing
+                    </button>
+
+                    <div id="formMessage" class="admin-message" role="status" aria-live="polite"></div>
+                </form>
+            </section>
+
+            <!-- OPPORTUNITY LIST -->
+            <section class="admin-panel">
+                <h2>Manage Opportunities</h2>
+
+                <div class="admin-list-toolbar">
+                    <input type="search" id="adminSearch" placeholder="Search listings...">
+
+                    <select id="adminStatusFilter">
+                        <option value="all">All statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="published">Published</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="expired">Expired</option>
+                        <option value="archived">Archived</option>
+                    </select>
+                </div>
+
+                <div id="opportunityList">
+                    <div class="admin-empty">Loading opportunities...</div>
+                </div>
+
+                <div id="listMessage" class="admin-message" role="status" aria-live="polite"></div>
+            </section>
+
+        </div>
+
+        <a href="/opportunities/" class="admin-back">← View public Opportunities Board</a>
+
+    </main>
+
+    <script src="/site.js"></script>
+    <script src="/opportunities/config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./admin.js"></script>
+
+</body>
+</html>
