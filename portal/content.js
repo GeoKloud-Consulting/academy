@@ -37,7 +37,7 @@
   }
 
   function isManager() {
-    return !previewActive && (role === "administrator" || role === "mentor");
+    return !previewActive && (role === "administrator" || (role === "mentor" && Boolean(activeGroupId)));
   }
 
   function getRoot() {
@@ -117,6 +117,7 @@
     });
 
     if (groups.length === 1) activeGroupId = groups[0].id;
+    if ($("content-group") && activeGroupId) $("content-group").value = activeGroupId;
     if (previewActive && cohorts.length === 1) { $("content-cohort").value = cohorts[0].id; activeCohortId = cohorts[0].id; }
     if (cohorts.length === 1) {
       $("content-cohort").value = cohorts[0].id;
@@ -248,6 +249,7 @@
     const manager = isManager();
 
     container.innerHTML = `
+      ${role === "mentor" && !previewActive && !activeGroupId ? '<p class="panel-note">Select one of your mentor groups above to publish or manage group-specific learning content.</p>' : ""}
       ${manager ? renderLessonForm() : ""}
       <section class="content-section">
         <h3>Lessons</h3>
