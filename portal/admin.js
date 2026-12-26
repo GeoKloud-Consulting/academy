@@ -326,7 +326,7 @@ async function saveCohort(event) {
   }
 
   function showAdminView(viewName) {
-    const allowed = ["dashboard", "programmes", "cohorts", "learning", "users"];
+    const allowed = ["dashboard", "programmes", "cohorts", "learning", "users", "groups"];
     if (!allowed.includes(viewName)) return;
 
     document.querySelectorAll("#admin-panel .admin-view").forEach(view => {
@@ -755,9 +755,8 @@ async function saveCohort(event) {
       if (requestedView) {
         showAdminView(requestedView);
 
-        if (requestedView === "users") {
-          loadUsers();
-        }
+        if (requestedView === "users") loadUsers();
+        if (requestedView === "groups") window.dispatchEvent(new CustomEvent("gk:groups-refresh"));
         return;
       }
 
@@ -810,6 +809,7 @@ async function saveCohort(event) {
     showAdminView("dashboard");
     await loadData();
     await loadUsers();
+    showAdminView("dashboard");
   }
 
 
