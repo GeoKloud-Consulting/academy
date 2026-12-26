@@ -140,9 +140,9 @@
         .order("created_at", { ascending: false });
     } else if (role === "mentor") {
       result = await db
-        .from("mentor_assignments")
-        .select("cohorts(id,name,status,programmes(name))")
-        .eq("mentor_id", user.id);
+        .from("mentor_groups")
+        .select("id,cohort_id,name,lead_mentor_id,cohorts(id,name,status,programmes(name))")
+        .eq("lead_mentor_id", user.id);
     } else {
       result = await db
         .from("memberships")
@@ -158,17 +158,21 @@
       const groupResult = await db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id").in("cohort_id", cohorts.map(c => c.id));
       if (groupResult.error) throw groupResult.error;
       groups = groupResult.data || [];
+    } else if (role === "mentor") {
+      const rows = result.data || [];
+      groups = rows.map(g => ({id:g.id,cohort_id:g.cohort_id,name:g.name,lead_mentor_id:g.lead_mentor_id}));
+      cohorts = rows.map(row => Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts).filter(Boolean)
+        .filter((cohort,index,self)=>self.findIndex(x=>x.id===cohort.id)===index);
+      if (groups.length === 1) activeGroupId = groups[0].id;
     } else {
-      cohorts = (result.data || [])
-        .map(row => row.cohorts)
-        .filter(Boolean);
+      cohorts = (result.data || []).map(row => Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts).filter(Boolean);
       const cohortIds = cohorts.map(c => c.id);
-      const groupResult = role === "mentor"
-        ? await db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id").eq("lead_mentor_id", user.id)
-        : await db.from("mentor_group_memberships").select("group_id,cohort_id,mentor_groups(id,name,lead_mentor_id)").eq("mentee_id", user.id);
+      const groupResult = await db.from("mentor_group_memberships")
+        .select("group_id,cohort_id,mentor_groups(id,name,lead_mentor_id)")
+        .eq("mentee_id", user.id);
       if (groupResult.error) throw groupResult.error;
-      groups = role === "mentor" ? (groupResult.data || []) : (groupResult.data || []).map(x => Array.isArray(x.mentor_groups) ? x.mentor_groups[0] : x.mentor_groups).filter(Boolean);
-      groups = groups.filter(g => cohortIds.includes(g.cohort_id));
+      groups = (groupResult.data || []).map(x => Array.isArray(x.mentor_groups) ? x.mentor_groups[0] : x.mentor_groups).filter(Boolean)
+        .filter(g => cohortIds.includes(g.cohort_id));
       if (groups.length === 1) activeGroupId = groups[0].id;
     }
 
