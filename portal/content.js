@@ -890,6 +890,8 @@
       activeGroupId = "";
       const host = $("admin-preview-workspace");
       if (host) host.replaceChildren();
+      try { await loadCohorts(); }
+      catch (error) { const el = $("dashboard-message"); if (el) { el.textContent = "Could not restore the administrator learning workspace: " + error.message; el.classList.add("error"); } }
       return;
     }
     previewActive = true;
