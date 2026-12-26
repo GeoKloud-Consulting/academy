@@ -1,19 +1,20 @@
 (() => {
 "use strict";
-let db, cohorts=[], mentors=[], mentees=[], groups=[], memberships=[];
+let db, cohorts=[], mentors=[], mentees=[], groups=[], memberships=[], enrolments=[];
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function note(t,e=false){const x=$("groups-message");if(x){x.textContent=t;x.classList.toggle("error",e);}}
 function fill(id,ph,rows,label){const x=$(id);if(!x)return;const old=x.value;x.innerHTML='<option value="">'+esc(ph)+'</option>'+rows.map(r=>'<option value="'+esc(r.id)+'">'+esc(label(r))+'</option>').join("");if(rows.some(r=>r.id===old))x.value=old;}
 async function load(){
- const [c,p,g,m]=await Promise.all([
+ const [c,p,g,m,en]=await Promise.all([
  db.from("cohorts").select("id,name,status").order("created_at",{ascending:false}),
  db.from("profiles").select("id,full_name,role,account_status").in("role",["mentor","mentee"]).eq("account_status","active").order("full_name"),
  db.from("mentor_groups").select("id,cohort_id,name,description,lead_mentor_id").order("created_at",{ascending:false}),
- db.from("mentor_group_memberships").select("id,cohort_id,group_id,mentee_id")
+ db.from("mentor_group_memberships").select("id,cohort_id,group_id,mentee_id"),
+ db.from("memberships").select("cohort_id,mentee_id,status").eq("status","active")
  ]);
- for(const r of [c,p,g,m])if(r.error)throw r.error;
- cohorts=c.data||[];mentors=(p.data||[]).filter(x=>x.role==="mentor");mentees=(p.data||[]).filter(x=>x.role==="mentee");groups=g.data||[];memberships=m.data||[];render();
+ for(const r of [c,p,g,m,en])if(r.error)throw r.error;
+ cohorts=c.data||[];mentors=(p.data||[]).filter(x=>x.role==="mentor");mentees=(p.data||[]).filter(x=>x.role==="mentee");groups=g.data||[];memberships=m.data||[];enrolments=en.data||[];render();
 }
 function render(){
  fill("group-cohort","Select cohort",cohorts,x=>x.name);fill("group-mentor","Select lead mentor",mentors,x=>x.full_name);
@@ -33,8 +34,9 @@ async function removeMember(id){if(!confirm("Remove this mentee from the group? 
 function bind(){
  $("group-form")?.addEventListener("submit",e=>createGroup(e).catch(x=>note(x.message,true)));
  $("group-member-form")?.addEventListener("submit",e=>addMember(e).catch(x=>note(x.message,true)));
- $("group-member-cohort")?.addEventListener("change",()=>{const id=$("group-member-cohort").value;fill("group-member-group","Select group",groups.filter(g=>g.cohort_id===id),g=>g.name);const used=new Set(memberships.filter(m=>m.cohort_id===id).map(m=>m.mentee_id));fill("group-member","Select unassigned mentee",mentees.filter(m=>!used.has(m.id)),m=>m.full_name);});
+ $("group-member-cohort")?.addEventListener("change",()=>{const id=$("group-member-cohort").value;fill("group-member-group","Select group",groups.filter(g=>g.cohort_id===id),g=>g.name);const enrolled=new Set(enrolments.filter(m=>m.cohort_id===id).map(m=>m.mentee_id));const used=new Set(memberships.filter(m=>m.cohort_id===id).map(m=>m.mentee_id));fill("group-member","Select unassigned enrolled mentee",mentees.filter(m=>enrolled.has(m.id)&&!used.has(m.id)),m=>m.full_name);});
  $("groups-refresh")?.addEventListener("click",()=>load().catch(e=>note(e.message,true)));
+ window.addEventListener("gk:groups-refresh",()=>load().catch(e=>note(e.message,true)));
  $("groups-list")?.addEventListener("click",e=>{const b=e.target.closest("[data-remove-member]");if(b)removeMember(b.dataset.removeMember);});
 }
 window.addEventListener("gk:portal-ready",async e=>{if(e.detail?.role!=="administrator"||window.GK_GROUPS_INITIALISED)return;window.GK_GROUPS_INITIALISED=true;db=window.GK_PORTAL_DB;bind();try{await load();}catch(x){note("Could not load groups: "+x.message,true);}});
