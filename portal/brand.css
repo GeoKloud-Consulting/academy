@@ -422,3 +422,15 @@ a:focus-visible {
 @media(max-width:420px) {
   .admin-quick-actions { grid-template-columns:1fr; }
 }
+
+/* Mentor groups and administrator preview */
+.preview-controls{margin:18px 0 22px;padding:18px;border:1px solid var(--gk-line);border-radius:16px;background:#f8fbff}
+.preview-controls .form-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.preview-controls .form-row>div{min-width:0}
+.preview-banner{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:12px;padding:12px 14px;border:1px solid #b8d8f3;border-radius:10px;background:#edf6ff;color:var(--gk-navy)}
+.group-card{margin:14px 0}
+.group-card ul{padding-left:20px}
+.group-card li{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:8px 0}
+#admin-view-groups .management-card{margin:18px 0;padding:20px;border:1px solid var(--gk-line);border-radius:14px;background:#fff}
+@media(max-width:760px){.preview-controls .form-row{grid-template-columns:1fr 1fr}}
+@media(max-width:420px){.preview-controls .form-row{grid-template-columns:1fr}}
