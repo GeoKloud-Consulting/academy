@@ -162,38 +162,34 @@ function showLogin() {
 
   async function loadMentorCohorts(user) {
     const container = document.getElementById("mentor-cohorts");
-
-    container.textContent = "Loading your assigned cohorts...";
-
-    const { data, error } = await db
-      .from("mentor_assignments")
-      .select(`
-        cohorts (
-          id,
-          name,
-          description,
-          start_date,
-          end_date,
-          status,
-          programmes ( name )
-        )
-      `)
-      .eq("mentor_id", user.id);
-
+    container.textContent = "Loading your mentor groups...";
+    const { data, error } = await db.from("mentor_groups")
+      .select("id,name,cohort_id,cohorts(id,name,description,start_date,end_date,status,programmes(name))")
+      .eq("lead_mentor_id", user.id);
     if (error) {
-      console.error("Mentor cohort loading error:", error);
-      container.textContent = "Unable to load your assigned cohorts. Please try again.";
+      console.error("Mentor group loading error:", error);
+      container.textContent = "Unable to load your mentor groups. Please try again.";
       setMessage(dashboardMessage, error.message, true);
       return;
     }
-
-    const cohorts = extractCohorts(data);
-
-    renderCohorts(
-      container,
-      cohorts,
-      "No cohorts have been assigned to you yet."
-    );
+    const rows = data || [];
+    if (!rows.length) {
+      container.textContent = "No mentor groups have been assigned to you yet.";
+      return;
+    }
+    const unique = rows.map(row => Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts)
+      .filter(Boolean).filter((item,index,self)=>self.findIndex(x=>x.id===item.id)===index);
+    renderCohorts(container, unique, "No cohorts are linked to your groups.");
+    const list = document.createElement("div");
+    list.className = "record-list";
+    rows.forEach(row => {
+      const item = document.createElement("article");
+      item.className = "record-item";
+      const cohort = Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts;
+      item.textContent = row.name + " · " + (cohort?.name || "Cohort");
+      list.appendChild(item);
+    });
+    container.appendChild(list);
   }
 
   async function loadMenteeCohorts(user) {
