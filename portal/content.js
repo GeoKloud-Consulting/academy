@@ -128,10 +128,20 @@
 
   async function loadCohorts() {
     if (previewActive) {
-      cohorts = [{ id: window.GK_PREVIEW_CONTEXT.cohortId, name: window.GK_PREVIEW_CONTEXT.cohortName || "Preview cohort" }];
-      const group = groups.find(g => g.id === window.GK_PREVIEW_CONTEXT.groupId);
-      groups = group ? [group] : [];
-      activeGroupId = window.GK_PREVIEW_CONTEXT.groupId;
+      const [cohortResult, groupResult] = await Promise.all([
+        db.from("cohorts").select("id,name,status,programmes(name)")
+          .eq("id", window.GK_PREVIEW_CONTEXT.cohortId).single(),
+        db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id")
+          .eq("id", window.GK_PREVIEW_CONTEXT.groupId).single()
+      ]);
+      if (cohortResult.error) throw cohortResult.error;
+      if (groupResult.error) throw groupResult.error;
+      if (groupResult.data.cohort_id !== cohortResult.data.id) {
+        throw new Error("The selected preview group does not belong to the selected cohort.");
+      }
+      cohorts = [cohortResult.data];
+      groups = [groupResult.data];
+      activeGroupId = groupResult.data.id;
       renderWorkspace();
       return;
     }
