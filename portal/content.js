@@ -11,6 +11,11 @@
   let sessions = [];
   let recordings = [];
   let editingLessonId = null;
+  let previewActive = false;
+  let realRole = null;
+  let realUser = null;
+  let groups = [];
+  let activeGroupId = "";
 
   const $ = id => document.getElementById(id);
 
@@ -32,7 +37,7 @@
   }
 
   function isManager() {
-    return role === "administrator" || role === "mentor";
+    return !previewActive && (role === "administrator" || role === "mentor");
   }
 
   function getRoot() {
@@ -40,11 +45,13 @@
   }
 
   function renderWorkspace() {
-    const panel = role === "administrator"
-      ? $("admin-view-learning")
-      : role === "mentor"
-        ? $("mentor-panel")
-        : $("mentee-panel");
+    const panel = previewActive
+      ? $("admin-preview-workspace")
+      : role === "administrator"
+        ? $("admin-view-learning")
+        : role === "mentor"
+          ? $("mentor-panel")
+          : $("mentee-panel");
 
     if (!panel) return;
 
@@ -67,6 +74,7 @@
         </div>
       </div>
 
+      ${groups.length ? `<div class="content-cohort-selector"><label for="content-group">Group</label><select id="content-group"><option value="">Select group</option>${role === "administrator" && !previewActive ? `<option value="shared">Shared cohort-wide content</option>` : ""}${groups.map(g => `<option value="${escapeHTML(g.id)}">${escapeHTML(g.name)}</option>`).join("")}</select></div>` : ""}
       <div class="content-cohort-selector">
         <label for="content-cohort">Select cohort</label>
         <select id="content-cohort">
@@ -87,6 +95,11 @@
       </div>
     `;
 
+    $("content-group")?.addEventListener("change", async event => {
+      activeGroupId = event.target.value === "shared" ? "" : event.target.value;
+      if (activeCohortId) await loadCohortContent();
+    });
+
     $("content-cohort").addEventListener("change", async event => {
       activeCohortId = event.target.value;
       editingLessonId = null;
@@ -99,6 +112,8 @@
       }
     });
 
+    if (groups.length === 1) activeGroupId = groups[0].id;
+    if (previewActive && cohorts.length === 1) { $("content-cohort").value = cohorts[0].id; activeCohortId = cohorts[0].id; }
     if (cohorts.length === 1) {
       $("content-cohort").value = cohorts[0].id;
       activeCohortId = cohorts[0].id;
@@ -107,6 +122,14 @@
   }
 
   async function loadCohorts() {
+    if (previewActive) {
+      cohorts = [{ id: window.GK_PREVIEW_CONTEXT.cohortId, name: window.GK_PREVIEW_CONTEXT.cohortName || "Preview cohort" }];
+      const group = groups.find(g => g.id === window.GK_PREVIEW_CONTEXT.groupId);
+      groups = group ? [group] : [];
+      activeGroupId = window.GK_PREVIEW_CONTEXT.groupId;
+      renderWorkspace();
+      return;
+    }
     let result;
 
     if (role === "administrator") {
@@ -132,10 +155,21 @@
 
     if (role === "administrator") {
       cohorts = result.data || [];
+      const groupResult = await db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id").in("cohort_id", cohorts.map(c => c.id));
+      if (groupResult.error) throw groupResult.error;
+      groups = groupResult.data || [];
     } else {
       cohorts = (result.data || [])
         .map(row => row.cohorts)
         .filter(Boolean);
+      const cohortIds = cohorts.map(c => c.id);
+      const groupResult = role === "mentor"
+        ? await db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id").eq("lead_mentor_id", user.id)
+        : await db.from("mentor_group_memberships").select("group_id,cohort_id,mentor_groups(id,name,lead_mentor_id)").eq("mentee_id", user.id);
+      if (groupResult.error) throw groupResult.error;
+      groups = role === "mentor" ? (groupResult.data || []) : (groupResult.data || []).map(x => Array.isArray(x.mentor_groups) ? x.mentor_groups[0] : x.mentor_groups).filter(Boolean);
+      groups = groups.filter(g => cohortIds.includes(g.cohort_id));
+      if (groups.length === 1) activeGroupId = groups[0].id;
     }
 
     renderWorkspace();
@@ -154,16 +188,19 @@
           db.from("lessons")
             .select("*")
             .eq("cohort_id", activeCohortId)
+            .or(activeGroupId ? `group_id.is.null,group_id.eq.${activeGroupId}` : "group_id.is.null")
             .order("sort_order", { ascending: true }),
 
           db.from("learning_resources")
             .select("*")
             .eq("cohort_id", activeCohortId)
+            .or(activeGroupId ? `group_id.is.null,group_id.eq.${activeGroupId}` : "group_id.is.null")
             .order("created_at", { ascending: false }),
 
           db.from("live_sessions")
             .select("*")
             .eq("cohort_id", activeCohortId)
+            .or(activeGroupId ? `group_id.is.null,group_id.eq.${activeGroupId}` : "group_id.is.null")
             .order("starts_at", { ascending: true })
         ]);
 
@@ -595,6 +632,7 @@
       content: $("lesson-content").value.trim() || null,
       sort_order: Number($("lesson-order").value || 0),
       status: $("lesson-status").value,
+      group_id: activeGroupId || null,
       updated_by: user.id
     };
 
@@ -633,7 +671,7 @@
     if (!file) throw new Error("Please select a file.");
 
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = `${activeCohortId}/${crypto.randomUUID()}-${safeName}`;
+    const path = `${activeCohortId}/${activeGroupId ? `groups/${activeGroupId}/` : ""}${crypto.randomUUID()}-${safeName}`;
 
     const { error } = await db.storage
       .from("learning-content")
@@ -673,6 +711,7 @@
 
       const payload = {
         cohort_id: activeCohortId,
+        group_id: activeGroupId || null,
         lesson_id: $("resource-lesson").value || null,
         title: $("resource-title").value.trim(),
         description: $("resource-description").value.trim() || null,
@@ -714,6 +753,7 @@
 
       const payload = {
         cohort_id: activeCohortId,
+        group_id: activeGroupId || null,
         title: $("session-title").value.trim(),
         description: $("session-description").value.trim() || null,
         starts_at: start.toISOString(),
@@ -830,12 +870,36 @@
     }
   }
 
+  window.addEventListener("gk:admin-preview-change", async event => {
+    const detail = event.detail || {};
+    if (!detail.active) {
+      previewActive = false;
+      role = realRole;
+      user = realUser;
+      groups = [];
+      cohorts = [];
+      activeCohortId = "";
+      activeGroupId = "";
+      const host = $("admin-preview-workspace");
+      if (host) host.replaceChildren();
+      return;
+    }
+    previewActive = true;
+    role = detail.role;
+    user = detail.user;
+    window.GK_PREVIEW_CONTEXT = { ...detail, cohortName: detail.cohortName };
+    db = window.GK_PORTAL_DB;
+    try { await loadCohorts(); } catch (error) { const el = $("preview-message"); if (el) el.textContent = "Preview could not load: " + error.message; }
+  });
+
   window.addEventListener("gk:portal-ready", async event => {
     if (window.GK_CONTENT_INITIALISED) return;
 
     db = window.GK_PORTAL_DB;
     role = event.detail?.role;
     user = event.detail?.user;
+    realRole = role;
+    realUser = user;
 
     if (!db || !user ||
         !["administrator", "mentor", "mentee"].includes(role)) return;
