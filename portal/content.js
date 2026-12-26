@@ -64,6 +64,8 @@
       panel.appendChild(root);
     }
 
+    if (root.parentElement !== panel) panel.appendChild(root);
+
     root.innerHTML = `
       <div class="content-heading">
         <div>
@@ -100,8 +102,10 @@
       if (activeCohortId) await loadCohortContent();
     });
 
+    if ($("content-group") && activeGroupId) $("content-group").value = activeGroupId;
     $("content-cohort").addEventListener("change", async event => {
       activeCohortId = event.target.value;
+      if (activeGroupId && !groups.some(g => g.id === activeGroupId && g.cohort_id === activeCohortId)) activeGroupId = groups.filter(g => g.cohort_id === activeCohortId).length === 1 ? groups.find(g => g.cohort_id === activeCohortId).id : "";
       editingLessonId = null;
 
       if (activeCohortId) {
