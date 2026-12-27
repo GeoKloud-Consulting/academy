@@ -17,6 +17,7 @@
   const passwordChangeMessage = document.getElementById("password-change-message");
   const passwordChangeButton = document.getElementById("password-change-button");
   const passwordLogoutButton = document.getElementById("password-logout-button");
+  let activeProfile = null;
 
   const setMessage = (element, message, isError = false) => {
     element.textContent = message;
@@ -271,6 +272,10 @@ function showLogin() {
       new CustomEvent("gk:portal-ready", { detail: { role, user } })
     );
 
+    activeProfile = profile;
+    document.getElementById("profile-name").textContent = profile.full_name || "Portal user";
+    document.getElementById("profile-email").textContent = user.email || "";
+    document.getElementById("profile-phone").value = user.user_metadata?.phone_number || "";
     const displayName = profile.full_name || user.email || "Portal user";
 
     document.getElementById("welcome-title").textContent =
@@ -367,6 +372,34 @@ function showLogin() {
     setMessage(loginMessage, "You have signed out.");
   });
 
+  document.getElementById("menu-toggle").addEventListener("click", () => {
+    const menu = document.getElementById("main-menu");
+    const open = menu.classList.toggle("hidden") === false;
+    document.getElementById("menu-toggle").setAttribute("aria-expanded", String(open));
+  });
+  document.getElementById("profile-toggle").addEventListener("click", () => {
+    const panel = document.getElementById("profile-panel");
+    const open = panel.classList.toggle("hidden") === false;
+    document.getElementById("profile-toggle").setAttribute("aria-expanded", String(open));
+  });
+  document.getElementById("profile-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const phone_number = document.getElementById("profile-phone").value.trim();
+    const status = document.getElementById("profile-message");
+    const { error } = await db.auth.updateUser({ data: { ...(activeProfile ? {} : {}), phone_number } });
+    setMessage(status, error ? error.message : "Profile updated.");
+  });
+  document.getElementById("profile-password-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const password = document.getElementById("profile-new-password").value;
+    const confirmPassword = document.getElementById("profile-confirm-password").value;
+    const status = document.getElementById("profile-message");
+    if (password.length < 10 || password.length > 128) return setMessage(status, "Use a password between 10 and 128 characters.", true);
+    if (password !== confirmPassword) return setMessage(status, "The passwords do not match.", true);
+    const { error } = await db.auth.updateUser({ password });
+    if (error) return setMessage(status, error.message, true);
+    event.target.reset(); setMessage(status, "Password updated successfully.");
+  });
   loginForm.addEventListener("submit", async event => {
     event.preventDefault();
 
