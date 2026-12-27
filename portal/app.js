@@ -131,13 +131,6 @@ function showLogin() {
 
     card.append(title, programme, dates, status);
 
-    if (cohort.description) {
-      const description = document.createElement("p");
-      description.textContent = cohort.description;
-      description.style.margin = "8px 0 0";
-      card.appendChild(description);
-    }
-
     return card;
   }
 
@@ -273,9 +266,9 @@ function showLogin() {
     document.getElementById("admin-menu-links").classList.toggle("hidden", role !== "administrator");
     const learnerLinks = document.getElementById("learner-menu-links");
     learnerLinks.classList.toggle("hidden", role === "administrator");
-    learnerLinks.innerHTML = role === "mentor"
-      ? '<a href="#mentor-panel">My mentor workspace</a>'
-      : role === "mentee" ? '<a href="#mentee-panel">My learning</a>' : '';
+    learnerLinks.innerHTML = role === "mentor" || role === "mentee"
+      ? '<a href="#' + (role === "mentor" ? 'mentor-panel' : 'mentee-panel') + '">Your workspace</a>'
+      : '';
     document.getElementById("admin-panel").classList.toggle("hidden", role !== "administrator");
     window.dispatchEvent(
       new CustomEvent("gk:portal-ready", { detail: { role, user } })
@@ -291,7 +284,7 @@ function showLogin() {
       `Welcome, ${displayName}`;
 
     document.getElementById("user-summary").textContent =
-      `${user.email || ""} · ${role.charAt(0).toUpperCase() + role.slice(1)}`;
+      role.charAt(0).toUpperCase() + role.slice(1);
 
     document.getElementById("admin-panel").classList.add("hidden");
     document.getElementById("mentor-panel").classList.add("hidden");
