@@ -451,3 +451,23 @@ a:focus-visible {
 .admin-layout{display:block}
 .admin-sidebar{display:none}
 @media(max-width:600px){.topbar{align-items:center}.brand-lockup strong{font-size:13px}.topbar-actions{gap:6px}.menu-toggle{padding:9px 10px}.main-menu{grid-template-columns:1fr 1fr}}
+
+/* Floating role-scoped chat */
+.chat-widget{position:fixed;right:22px;bottom:20px;z-index:1000}
+.chat-launcher{width:58px;height:58px;border-radius:50%;font-weight:800;box-shadow:0 8px 26px rgba(6,18,57,.25)}
+.chat-panel{position:absolute;right:0;bottom:70px;width:min(390px,calc(100vw - 28px));height:min(590px,calc(100vh - 120px));display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--gk-line);border-radius:18px;background:#fff;box-shadow:0 18px 55px rgba(6,18,57,.22)}
+.chat-panel>header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:var(--gk-navy);color:#fff}
+.chat-panel>header button{padding:5px 10px;background:rgba(255,255,255,.15);box-shadow:none}
+.chat-room-options{display:flex;gap:7px;overflow-x:auto;padding:10px;border-bottom:1px solid var(--gk-line)}
+.chat-room-options button{flex:0 0 auto;padding:8px 11px;font-size:12px}
+.chat-room-title{padding:10px 14px;font-weight:750;color:var(--gk-navy);border-bottom:1px solid var(--gk-line)}
+.chat-messages{flex:1;overflow:auto;display:flex;flex-direction:column;gap:9px;padding:12px;background:#f7faff}
+.chat-message{align-self:flex-start;max-width:85%;padding:9px 12px;border:1px solid var(--gk-line);border-radius:12px 12px 12px 3px;background:#fff;overflow-wrap:anywhere}
+.chat-message.mine{align-self:flex-end;background:#eaf2ff;border-color:#c9dcfb;border-radius:12px 12px 3px 12px}
+.chat-message p{margin:0;white-space:pre-wrap}
+.chat-message time{display:block;margin-top:5px;font-size:10px;color:var(--gk-muted)}
+.chat-compose{display:grid;grid-template-columns:1fr auto;gap:8px;padding:10px;border-top:1px solid var(--gk-line)}
+.chat-compose textarea{min-width:0;resize:vertical}
+.chat-compose button{align-self:end}
+.chat-panel #chat-status{margin:0;padding:0 12px 8px;font-size:12px}
+@media(max-width:480px){.chat-widget{right:12px;bottom:12px}.chat-panel{right:-4px;width:calc(100vw - 24px);height:min(600px,calc(100vh - 100px))}}
