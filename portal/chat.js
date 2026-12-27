@@ -64,7 +64,7 @@ async function loadOptions(){
 async function selectOption(index){
  const opt=$("chat-room-options")._options?.[index];if(!opt)return;
  status("Opening conversation...");
- const {data,error}=await db.rpc("get_or_create_chat_room",{p_room_type:opt.kind,p_cohort_id:opt.args.p_cohort_id||null,p_group_id:opt.args.p_group_id||null,p_peer_id:opt.args.p_peer_id||null});
+ const {data,error}=await db.rpc("get_or_create_chat_room",{p_cohort_id:opt.args.p_cohort_id||null,p_group_id:opt.args.p_group_id||null,p_peer_id:opt.args.p_peer_id||null,p_room_type:opt.kind});
  if(error)throw error;
  const {data:room,error:roomError}=await db.from("chat_rooms").select("id,room_type,cohort_id,group_id,mentee_id,mentor_id").eq("id",data).single();
  if(roomError)throw roomError;
