@@ -1,11 +1,11 @@
 (() => {
 "use strict";
-let db, user, role, rooms=[], activeRoom=null;
+let db, user, role, activeRoom=null, refreshTimer=null;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function status(text,error=false){$("chat-status").textContent=text;$("chat-status").classList.toggle("error",error);}
 function open(){ $("chat-panel").classList.remove("hidden"); loadOptions().catch(e=>status(e.message,true)); }
-function close(){ $("chat-panel").classList.add("hidden"); }
+function close(){ $("chat-panel").classList.add("hidden");if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;} }
 function option(label,kind,args){return {label,kind,args};}
 async function loadOptions(){
  const host=$("chat-room-options");host.innerHTML="Loading conversations...";
@@ -69,7 +69,7 @@ async function selectOption(index){
  if(error)throw error;
  const {data:room,error:roomError}=await db.from("chat_rooms").select("id,room_type,cohort_id,group_id,mentee_id,mentor_id").eq("id",data).single();
  if(roomError)throw roomError;
- activeRoom=room;$("chat-room-title").textContent=opt.label;await loadMessages();
+ activeRoom=room;$("chat-room-title").textContent=opt.label;await loadMessages();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>loadMessages().catch(e=>status(e.message,true)),5000);
 }
 async function loadMessages(){
  if(!activeRoom)return;
