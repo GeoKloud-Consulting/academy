@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stamp=value=>{if(!value)return "";const d=new Date(value),now=new Date();return d.toDateString()===now.toDateString()?d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):d.toLocaleDateString([], {day:"numeric",month:"short"});};
 function status(t,error=false){$("chat-status").textContent=t;$("chat-status").classList.toggle("error",error);}
-function open(){ $("chat-panel").classList.remove("hidden");$("chat-widget").classList.add("chat-open");loadOptions().catch(e=>status(e.message,true));}
+function open(){ $("chat-panel").classList.remove("hidden");$("chat-widget").classList.add("chat-open");activeRoom=null;activeOption=null;$("chat-conversation-view").classList.add("hidden");$("chat-list-view").classList.remove("hidden");loadOptions().catch(e=>status(e.message,true));}
 function close(){ $("chat-panel").classList.add("hidden");$("chat-widget").classList.remove("chat-open");if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}}
 function option(label,kind,args,pinned=false){return {label,kind,args,pinned,room:null,last:null};}
 async function buildOptions(){
