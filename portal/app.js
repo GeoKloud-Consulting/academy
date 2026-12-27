@@ -385,6 +385,20 @@ function showLogin() {
       document.getElementById("menu-toggle").setAttribute("aria-expanded", "false");
     }
   });
+  document.addEventListener("click", event => {
+    const button = event.target.closest("[data-learner-view]");
+    if (!button) return;
+    const view = button.dataset.learnerView;
+    const prefix = view.startsWith("mentor-") ? "mentor" : "mentee";
+    const dashboard = document.getElementById(prefix + "-dashboard");
+    const learning = document.getElementById(prefix + "-learning");
+    if (!dashboard || !learning) return;
+    const showLearning = view.endsWith("-learning");
+    dashboard.classList.toggle("hidden", showLearning);
+    learning.classList.toggle("hidden", !showLearning);
+    document.querySelectorAll("#" + prefix + "-panel [data-learner-view]").forEach(item => item.classList.toggle("active", item === button));
+  });
+
   document.getElementById("profile-toggle").addEventListener("click", () => {
     const panel = document.getElementById("profile-panel");
     const open = panel.classList.toggle("hidden") === false;
