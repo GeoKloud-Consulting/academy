@@ -315,7 +315,8 @@ async function saveCohort(event) {
           ["mentor groups", db.from("mentor_groups").select("id", { count: "exact", head: true }).eq("cohort_id", id)],
           ["lessons", db.from("lessons").select("id", { count: "exact", head: true }).eq("cohort_id", id)],
           ["learning resources", db.from("learning_resources").select("id", { count: "exact", head: true }).eq("cohort_id", id)],
-          ["live sessions", db.from("live_sessions").select("id", { count: "exact", head: true }).eq("cohort_id", id)]
+          ["live sessions", db.from("live_sessions").select("id", { count: "exact", head: true }).eq("cohort_id", id)],
+          ["chat history", db.from("chat_rooms").select("id", { count: "exact", head: true }).eq("cohort_id", id)]
         ]);
         for (const [name, result] of checks) { if (result.error) throw result.error; if (result.count) dependencies.push(`${result.count} ${name}`); }
       }
