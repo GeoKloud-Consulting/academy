@@ -178,7 +178,7 @@ function showLogin() {
         ? db.from("mentor_group_memberships").select("group_id,mentee_id").in("group_id", groupIds)
         : Promise.resolve({ data: [], error: null }),
       cohortIds.length
-        ? db.from("live_sessions").select("id,title,session_date,starts_at,cohort_id,group_id").in("cohort_id", cohortIds).gte("session_date", new Date().toISOString().slice(0, 10)).order("session_date").limit(8)
+        ? db.from("live_sessions").select("id,title,starts_at,ends_at,cohort_id,group_id,status").in("cohort_id", cohortIds).eq("status", "scheduled").gte("starts_at", new Date().toISOString()).order("starts_at").limit(20)
         : Promise.resolve({ data: [], error: null }),
       cohortIds.length
         ? db.from("lessons").select("id,cohort_id,group_id").in("cohort_id", cohortIds)
@@ -191,8 +191,9 @@ function showLogin() {
     }
 
     const members = memberResult.data || [];
-    const sessions = sessionResult.data || [];
-    const lessons = lessonResult.data || [];
+    const visibleGroupIds = new Set(groupIds);
+    const sessions = (sessionResult.data || []).filter(item => !item.group_id || visibleGroupIds.has(item.group_id)).slice(0, 8);
+    const lessons = (lessonResult.data || []).filter(item => !item.group_id || visibleGroupIds.has(item.group_id));
     const menteeIds = [...new Set(members.map(row => row.mentee_id))];
     const peopleResult = menteeIds.length
       ? await db.from("profiles").select("id,full_name,email").in("id", menteeIds).order("full_name")
