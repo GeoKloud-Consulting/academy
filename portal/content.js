@@ -412,6 +412,7 @@
     return `
       <article class="content-record">
         <h4>${escapeHTML(resource.title)}</h4>
+        <p class="content-status">Lesson: ${escapeHTML(lessons.find(l => l.id === resource.lesson_id)?.title || "Lesson")}</p>
         ${resource.description ? `<p>${escapeHTML(resource.description)}</p>` : ""}
 
         ${resource.storage_path ? `
