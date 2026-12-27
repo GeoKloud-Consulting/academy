@@ -74,15 +74,48 @@ async function selectOption(index){
  $("chat-conversation-view").classList.remove("hidden");$("chat-list-view").classList.add("hidden");
  await loadMessages();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>loadMessages().catch(e=>status(e.message,true)),5000);
 }
+function dateKey(value){const d=new Date(value);return [d.getFullYear(),d.getMonth(),d.getDate()].join("-");}
+function dateHeading(value){const d=new Date(value),today=new Date(),yesterday=new Date();yesterday.setDate(today.getDate()-1);if(dateKey(d)===dateKey(today))return "Today";if(dateKey(d)===dateKey(yesterday))return "Yesterday";return d.toLocaleDateString([],{weekday:"long",day:"numeric",month:"long",year:"numeric"});}
+function messageTime(value){return new Date(value).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}
 async function loadMessages(){
  if(!activeRoom)return;
- const {data,error}=await db.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id",activeRoom.id).order("created_at",{ascending:true}).limit(150);if(error)throw error;
- const rows=data||[],ids=[...new Set(rows.map(m=>m.sender_id))],profiles=ids.length?await db.from("profiles").select("id,full_name").in("id",ids):{data:[],error:null};if(profiles.error)throw profiles.error;
- const names=new Map((profiles.data||[]).map(p=>[p.id,p.full_name]));
+ const {data,error}=await db.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id",activeRoom.id).order("created_at",{ascending:true}).limit(300);if(error)throw error;
+ const rows=data||[];
+ const [nameResult,pinResult,starResult]=await Promise.all([
+  db.rpc("get_chat_sender_names",{p_room_id:activeRoom.id}),
+  db.from("chat_message_pins").select("message_id,pinned_at").eq("room_id",activeRoom.id).order("pinned_at",{ascending:false}),
+  db.from("chat_message_stars").select("message_id").eq("user_id",user.id)
+ ]);
+ if(nameResult.error)throw nameResult.error;if(pinResult.error)throw pinResult.error;if(starResult.error)throw starResult.error;
+ const names=new Map((nameResult.data||[]).map(p=>[p.sender_id,p.full_name]));
+ const pinned=new Set((pinResult.data||[]).map(p=>p.message_id)),starred=new Set((starResult.data||[]).map(p=>p.message_id));
+ const pinnedRows=rows.filter(m=>pinned.has(m.id));
+ const banner=$("chat-pinned-banner");
+ banner.innerHTML=pinnedRows.length?'<strong>📌 Pinned messages ('+pinnedRows.length+')</strong>'+pinnedRows.slice(0,3).map(m=>'<button type="button" data-scroll-message="'+esc(m.id)+'">'+esc(m.body.slice(0,110))+'</button>').join(""):'';
+ banner.classList.toggle("hidden",!pinnedRows.length);
+ let lastDate="",html="";
+ for(const m of rows){
+  const key=dateKey(m.created_at);
+  if(key!==lastDate){html+='<div class="chat-date-separator"><span>'+esc(dateHeading(m.created_at))+'</span></div>';lastDate=key;}
+  const isPinned=pinned.has(m.id),isStarred=starred.has(m.id);
+  html+='<article id="chat-message-'+esc(m.id)+'" class="chat-message '+(m.sender_id===user.id?'mine':'')+(isPinned?' is-pinned':'')+'"><strong class="chat-sender">'+esc(m.sender_id===user.id?"You":names.get(m.sender_id)||"Name unavailable")+'</strong><p>'+esc(m.body)+'</p><div class="chat-message-footer"><time>'+esc(messageTime(m.created_at))+'</time><div class="chat-message-actions"><button type="button" data-star-message="'+esc(m.id)+'" aria-label="'+(isStarred?'Unstar':'Star')+' message" title="'+(isStarred?'Remove star':'Star message')+'">'+(isStarred?'★ Starred':'☆ Star')+'</button><button type="button" data-pin-message="'+esc(m.id)+'" aria-label="'+(isPinned?'Unpin':'Pin')+' message" title="'+(isPinned?'Unpin message':'Pin message')+'">'+(isPinned?'📌 Unpin':'📌 Pin')+'</button></div></div></article>';
+ }
  const host=$("chat-messages");
- host.innerHTML=rows.map(m=>'<article class="chat-message '+(m.sender_id===user.id?'mine':'')+'"><strong class="chat-sender">'+esc(m.sender_id===user.id?"You":names.get(m.sender_id)||"Academy member")+'</strong><p>'+esc(m.body)+'</p><time>'+esc(stamp(m.created_at))+'</time></article>').join("")||'<p class="chat-empty">No messages yet. Start the conversation.</p>';
+ host.innerHTML=html||'<p class="chat-empty">No messages yet. Start the conversation.</p>';
  host.scrollTop=host.scrollHeight;
  const current=options.find(o=>o.room?.id===activeRoom.id);if(current){current.last=rows[rows.length-1]||null;renderList();}
+}
+async function toggleStar(messageId){
+ const {data,error}=await db.from("chat_message_stars").select("message_id").eq("message_id",messageId).eq("user_id",user.id).maybeSingle();if(error)throw error;
+ if(data){const r=await db.from("chat_message_stars").delete().eq("message_id",messageId).eq("user_id",user.id);if(r.error)throw r.error;}
+ else{const r=await db.from("chat_message_stars").insert({message_id:messageId,user_id:user.id});if(r.error)throw r.error;}
+ await loadMessages();
+}
+async function togglePin(messageId){
+ const {data,error}=await db.from("chat_message_pins").select("message_id").eq("message_id",messageId).maybeSingle();if(error)throw error;
+ if(data){const r=await db.from("chat_message_pins").delete().eq("message_id",messageId);if(r.error)throw r.error;}
+ else{const r=await db.from("chat_message_pins").insert({message_id:messageId,room_id:activeRoom.id,pinned_by:user.id});if(r.error)throw r.error;}
+ await loadMessages();
 }
 async function sendMessage(e){
  e.preventDefault();if(!activeRoom)return status("Choose a conversation first.",true);
@@ -96,6 +129,7 @@ function bind(){
  $("open-chats").addEventListener("click",open);$("chat-new-chat").addEventListener("click",()=>{newChatMode=!newChatMode;$("chat-new-chat").textContent=newChatMode?"Cancel":"New chat";renderList();});$("chat-close").addEventListener("click",close);$("chat-back").addEventListener("click",showList);
  $("chat-room-options").addEventListener("click",e=>{const b=e.target.closest("[data-chat-option]");if(b)selectOption(Number(b.dataset.chatOption)).catch(x=>status(x.message,true));});
  $("chat-compose").addEventListener("submit",sendMessage);
+ $("chat-messages").addEventListener("click",e=>{const star=e.target.closest("[data-star-message]"),pin=e.target.closest("[data-pin-message]"),scroll=e.target.closest("[data-scroll-message]");const task=star?toggleStar(star.dataset.starMessage):pin?togglePin(pin.dataset.pinMessage):scroll?(()=>{const el=$("chat-message-"+scroll.dataset.scrollMessage);el?.scrollIntoView({behavior:"smooth",block:"center"});})():null;if(task?.catch)task.catch(err=>status(err.message,true));});
 }
 window.addEventListener("gk:portal-ready",e=>{db=window.GK_PORTAL_DB;role=e.detail?.role;user=e.detail?.user;$("chat-widget").classList.remove("hidden");if(!window.GK_CHAT_BOUND){bind();window.GK_CHAT_BOUND=true;}});
 })();
