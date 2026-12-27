@@ -306,22 +306,19 @@
           <input id="lesson-title" required maxlength="200"
             value="${escapeHTML(lesson?.title || "")}">
 
-          <label for="lesson-description">Description</label>
-          <textarea id="lesson-description" rows="2">${escapeHTML(
-            lesson?.description || ""
-          )}</textarea>
-
           <label for="lesson-content">Lesson content / instructions</label>
           <textarea id="lesson-content" rows="6">${escapeHTML(
             lesson?.content || ""
           )}</textarea>
 
+          <label for="lesson-week">Week number</label>
+          <input id="lesson-week" type="number" min="1" max="104" required
+            value="${escapeHTML(lesson?.week_number ?? 1)}">
+
+          <label for="lesson-task">Task for the week</label>
+          <textarea id="lesson-task" rows="4">${escapeHTML(lesson?.weekly_task || "")}</textarea>
+
           <div class="form-grid">
-            <div>
-              <label for="lesson-order">Display order</label>
-              <input id="lesson-order" type="number" min="0"
-                value="${escapeHTML(lesson?.sort_order ?? 0)}">
-            </div>
             <div>
               <label for="lesson-status">Publication status</label>
               <select id="lesson-status">
@@ -375,18 +372,12 @@
           <label for="resource-description">Description</label>
           <textarea id="resource-description" rows="2"></textarea>
 
-          <label for="resource-lesson">Attach to lesson (optional)</label>
-          <select id="resource-lesson">
-            <option value="">General cohort resource</option>
+          <label for="resource-lesson">Lesson</label>
+          <select id="resource-lesson" required>
+            <option value="">Select lesson</option>
             ${lessons.map(l => `
               <option value="${escapeHTML(l.id)}">${escapeHTML(l.title)}</option>
             `).join("")}
-          </select>
-
-          <label for="resource-type">Resource type</label>
-          <select id="resource-type">
-            <option value="link">External links</option>
-            <option value="file">Upload a file</option>
           </select>
 
           <div id="resource-link-field">
@@ -397,8 +388,8 @@
           </div>
 
           <div id="resource-file-field" class="hidden">
-            <label for="resource-file">Select file</label>
-            <input id="resource-file" type="file">
+            <label for="resource-file">PDF file (optional)</label>
+            <input id="resource-file" type="file" accept="application/pdf,.pdf">
           </div>
 
           <button type="submit">Add resource</button>
@@ -417,25 +408,23 @@
         <h4>${escapeHTML(resource.title)}</h4>
         ${resource.description ? `<p>${escapeHTML(resource.description)}</p>` : ""}
 
-        ${resource.resource_type === "file" ? `
+        ${resource.storage_path ? `
           <button type="button" class="button-secondary"
-            data-open-resource="${escapeHTML(resource.id)}">
-            Download file
-          </button>
-        ` : `
-          <div class="resource-links">
-            ${resourceLinks.map((url, index) => {
-              const safeUrl = String(url || "").trim();
-              if (!safeUrl.startsWith("https://")) return "";
-              return `
-                <a href="${escapeHTML(safeUrl)}"
-                  target="_blank" rel="noopener noreferrer">
-                  <span>Open link ${index + 1}</span>
-                </a>
-              `;
-            }).join("")}
-          </div>
-        `}
+            data-open-resource="${escapeHTML(resource.id)}">Download PDF</button>
+        ` : ""}
+        <div class="resource-links">
+          ${resourceLinks.map((url, index) => {
+            const safeUrl = String(url || "").trim();
+            if (!safeUrl.startsWith("https://")) return "";
+            return `
+              <a href="${escapeHTML(safeUrl)}"
+                target="_blank" rel="noopener noreferrer">
+                <span>Open link ${index + 1}</span>
+              </a>
+            `;
+          }).join("")}
+        </div>
+      </article>
       </article>
     `;
   }
@@ -448,9 +437,6 @@
         <form id="session-form" class="content-form">
           <label for="session-title">Session title</label>
           <input id="session-title" required maxlength="200">
-
-          <label for="session-description">Description</label>
-          <textarea id="session-description" rows="2"></textarea>
 
           <div class="form-grid">
             <div>
@@ -470,8 +456,8 @@
             <option value="Other">Other</option>
           </select>
 
-          <div id="session-password-field" class="hidden">
-            <label for="session-password">Zoom meeting passcode (optional)</label>
+          <div id="session-password-field">
+            <label for="session-password">Meeting password (optional)</label>
             <input id="session-password" type="text" autocomplete="off">
           </div>
 
@@ -492,12 +478,11 @@
     return `
       <article class="content-record">
         <h4>${escapeHTML(session.title)}</h4>
-        ${session.description ? `<p>${escapeHTML(session.description)}</p>` : ""}
-        <p><strong>Starts:</strong> ${escapeHTML(
-          new Date(session.starts_at).toLocaleString()
+        <p><strong>Starts (Africa/Lagos):</strong> ${escapeHTML(
+          new Date(session.starts_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })
         )}</p>
-        <p><strong>Ends:</strong> ${escapeHTML(
-          new Date(session.ends_at).toLocaleString()
+        <p><strong>Ends (Africa/Lagos):</strong> ${escapeHTML(
+          new Date(session.ends_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })
         )}</p>
         <p><strong>Status:</strong> ${escapeHTML(session.status)}</p>
 
@@ -603,15 +588,7 @@
       $("resource-form").addEventListener("submit", saveResource);
     }
 
-    const sessionPlatform = $("session-platform");
-    if (sessionPlatform) {
-      sessionPlatform.addEventListener("change", () => {
-        $("session-password-field")?.classList.toggle(
-          "hidden", sessionPlatform.value !== "Zoom"
-        );
-      });
-    }
-
+    $("session-form")?.addEventListener("submit", saveSession);
     $("session-form")?.addEventListener("submit", saveSession);
 
     document.querySelectorAll(".recording-form").forEach(form => {
@@ -648,9 +625,10 @@
     const payload = {
       cohort_id: activeCohortId,
       title: $("lesson-title").value.trim(),
-      description: $("lesson-description").value.trim() || null,
+
       content: $("lesson-content").value.trim() || null,
-      sort_order: Number($("lesson-order").value || 0),
+      week_number: Number($("lesson-week").value),
+      weekly_task: $("lesson-task").value.trim() || null,
       status: $("lesson-status").value,
       group_id: activeGroupId || null,
       updated_by: user.id
@@ -705,7 +683,6 @@
   async function saveResource(event) {
     event.preventDefault();
 
-    const type = $("resource-type").value;
     const file = $("resource-file").files[0];
     const rawUrls = $("resource-urls")?.value || "";
 
@@ -714,28 +691,21 @@
       let externalUrl = null;
       let links = [];
 
-      if (type === "file") {
-        if (!file) throw new Error("Select a file to upload.");
-        storagePath = await uploadFile(file);
-      } else {
-        links = rawUrls.split(/\r?\n/)
-          .map(url => url.trim())
-          .filter(Boolean);
-
-        if (!links.length) throw new Error("Enter at least one resource URL.");
-        if (links.length > 5) throw new Error("A resource can contain a maximum of five links.");
-
-        links.forEach(validateHttpsUrl);
-        externalUrl = links[0];
-      }
+      links = rawUrls.split(/\r?\n/).map(url => url.trim()).filter(Boolean);
+      if (!file && !links.length) throw new Error("Upload a PDF, add at least one link, or provide both.");
+      if (file && file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) throw new Error("Only PDF files are accepted for learning resources.");
+      if (links.length > 5) throw new Error("A resource can contain a maximum of five links.");
+      links.forEach(validateHttpsUrl);
+      if (file) storagePath = await uploadFile(file);
+      externalUrl = links[0] || null;
 
       const payload = {
         cohort_id: activeCohortId,
         group_id: activeGroupId || null,
-        lesson_id: $("resource-lesson").value || null,
+        lesson_id: $("resource-lesson").value,
         title: $("resource-title").value.trim(),
         description: $("resource-description").value.trim() || null,
-        resource_type: type,
+        resource_type: storagePath ? "file" : "link",
         storage_path: storagePath,
         external_url: externalUrl,
         links,
@@ -758,8 +728,8 @@
   async function saveSession(event) {
     event.preventDefault();
 
-    const start = new Date($("session-start").value);
-    const end = new Date($("session-end").value);
+    const start = new Date($("session-start").value + ":00+01:00");
+    const end = new Date($("session-end").value + ":00+01:00");
     const url = $("session-url").value.trim();
     const platform = $("session-platform").value;
 
@@ -775,14 +745,12 @@
         cohort_id: activeCohortId,
         group_id: activeGroupId || null,
         title: $("session-title").value.trim(),
-        description: $("session-description").value.trim() || null,
+
         starts_at: start.toISOString(),
         ends_at: end.toISOString(),
         meeting_platform: platform,
         meeting_url: url,
-        meeting_password: platform === "Zoom"
-          ? ($("session-password").value.trim() || null)
-          : null,
+        meeting_password: $("session-password").value.trim() || null,
         status: "scheduled",
         created_by: user.id
       };
@@ -867,7 +835,7 @@
       if (!record) throw new Error("Record not found.");
 
       const isFile = table === "learning_resources"
-        ? record.resource_type === "file"
+        ? Boolean(record.storage_path)
         : record.recording_type === "file";
 
       if (!isFile) {
