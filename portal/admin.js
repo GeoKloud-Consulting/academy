@@ -389,12 +389,21 @@ async function saveCohort(event) {
       let detail = error.message || "The server operation failed.";
       try {
         const response = await error.context?.json();
-        if (response?.error) detail = response.error;
+        if (response?.error) {
+          detail = response.error;
+          if (response.details) detail += " Details: " + response.details;
+          if (response.code) detail += " (Code: " + response.code + ")";
+        }
       } catch (_) {}
       throw new Error(detail);
     }
 
-    if (data?.error) throw new Error(data.error);
+    if (data?.error) {
+      let detail = data.error;
+      if (data.details) detail += " Details: " + data.details;
+      if (data.code) detail += " (Code: " + data.code + ")";
+      throw new Error(detail);
+    }
     return data;
   }
 
