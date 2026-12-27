@@ -24,7 +24,7 @@ begin
 
     if account.role='mentor' and exists (
       select 1 from public.list_portal_chat_options() d
-      where d.room_type not in ('mentors_cohort','group','mentor','mentor_support')
+      where d.room_type not in ('mentors_cohort','group','mentor','mentor_support','mentor_peer')
         or (d.cohort_id is not null and not exists (
           select 1 from public.mentor_assignments a
           where a.mentor_id=account.id and a.cohort_id=d.cohort_id
@@ -47,7 +47,7 @@ begin
     ) then raise exception 'Mentee directory contains an unrelated room or peer'; end if;
 
     if account.role='administrator' and exists (
-      select 1 from public.list_portal_chat_options() where room_type in ('mentor','mentee_peer')
+      select 1 from public.list_portal_chat_options() where room_type in ('mentor','mentee_peer','mentor_peer')
     ) then raise exception 'Private participant DMs leaked into administrator directory'; end if;
 
     if exists (

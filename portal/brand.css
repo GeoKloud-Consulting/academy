@@ -582,3 +582,8 @@ a:focus-visible {
 
 /* Search all permitted chat contacts and groups. */
 .chat-list-heading #chat-search{display:block;width:100%;min-width:0;margin-top:12px;padding:10px 12px;border:1px solid var(--gk-line);border-radius:9px;background:#f8faff;color:var(--gk-navy);font-size:14px}
+
+/* Private replies retain a visible quoted-message context in the direct chat. */
+.chat-message-actions{flex-wrap:wrap;justify-content:flex-end}
+.chat-message-actions [data-private-reply-message]{color:var(--gk-royal);font-weight:650}
+.chat-reply-quote small,.chat-reply-preview small{font-size:11px;color:var(--gk-muted)}
