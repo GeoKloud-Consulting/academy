@@ -757,6 +757,17 @@ async function saveCohort(event) {
       $("user-edit-form").reset();
     });
 
+    $("user-list").addEventListener("change", event => {
+      const cohortSelect = event.target.closest(".user-assignment-cohort");
+      if (!cohortSelect) return;
+      const row = cohortSelect.closest("tr");
+      const groupSelect = row.querySelector(".user-assignment-group");
+      if (!groupSelect) return;
+      const cohortId = cohortSelect.value;
+      const options = mentorGroups.filter(group => group.cohort_id === cohortId);
+      groupSelect.innerHTML = '<option value="">No group</option>' + options.map(group => `<option value="${escapeHTML(group.id)}">${escapeHTML(group.name)}</option>`).join("");
+      groupSelect.disabled = !cohortId || !options.length;
+    });
     $("user-search").addEventListener("input", renderUsers);
     $("user-role-filter").addEventListener("change", renderUsers);
     $("user-status-filter").addEventListener("change", renderUsers);
@@ -769,17 +780,14 @@ async function saveCohort(event) {
       $("user-delete-review").classList.add("hidden");
     });
 
-    $("assignment-mentor-submit").addEventListener(
-      "click", submitMentorAssignment
-    );
-
-    $("assignment-mentee-submit").addEventListener(
-      "click", submitMenteeEnrolment
-    );
-
     document.addEventListener("click", event => {
       const target = event.target.closest("button");
       if (!target) return;
+
+      if (target.dataset.userAssign) {
+        assignUserToCohort(target.dataset.userAssign);
+        return;
+      }
 
       const requestedView =
         target.dataset.adminView || target.dataset.openAdminView;
