@@ -157,7 +157,7 @@ begin
   if v_role is null then raise exception 'An active portal account is required'; end if;
 
   if p_room_type = 'group' then
-    select g.id, g.cohort_id into p_group_id, v_cohort_id
+    select g.cohort_id into v_cohort_id
     from public.mentor_groups g
     where g.id = p_group_id
       and (
@@ -174,10 +174,12 @@ begin
     select id into v_room_id from public.chat_rooms where room_type='group' and group_id=p_group_id;
 
   elsif p_room_type = 'cohort' then
-    if v_role <> 'mentee' or not exists (
-      select 1 from public.memberships m
-      where m.cohort_id=p_cohort_id and m.mentee_id=v_uid and m.status='active'
-    ) then raise exception 'Cohort chat is available only to enrolled mentees'; end if;
+    if v_role <> 'administrator' and (
+      v_role <> 'mentee' or not exists (
+        select 1 from public.memberships m
+        where m.cohort_id=p_cohort_id and m.mentee_id=v_uid and m.status='active'
+      )
+    ) then raise exception 'Cohort chat is available only to enrolled mentees and administrators'; end if;
     insert into public.chat_rooms(room_type, cohort_id) values ('cohort',p_cohort_id)
     on conflict do nothing;
     select id into v_room_id from public.chat_rooms where room_type='cohort' and cohort_id=p_cohort_id;
