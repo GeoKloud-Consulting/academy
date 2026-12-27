@@ -34,7 +34,7 @@ comment on column public.lessons.weekly_task is 'Task or assignment for this tea
 
 -- Validate scheduled session time ranges without imposing a global no-overlap
 -- rule. Different mentor groups may legitimately run sessions simultaneously.
-do $
+do $$
 begin
   if exists (
     select 1
@@ -44,7 +44,7 @@ begin
   ) then
     raise exception 'Scheduled sessions contain invalid start/end times. Correct them before applying the scheduling migration.';
   end if;
-end $;
+end $$;
 
 -- Scheduling conflicts are validated by the portal UI for now. Database-level
 -- mentor-specific enforcement should be added only after session ownership is
