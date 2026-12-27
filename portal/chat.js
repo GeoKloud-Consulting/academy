@@ -13,27 +13,33 @@ async function loadOptions(){
  if(role==="mentee"){
   const [memberships,groups]=await Promise.all([
    db.from("memberships").select("cohort_id,cohorts(name)").eq("mentee_id",user.id).eq("status","active"),
-   db.from("mentor_group_memberships").select("group_id,cohort_id,mentor_groups(name,lead_mentor_id,profiles:lead_mentor_id(full_name))").eq("mentee_id",user.id)
+   db.from("mentor_group_memberships").select("group_id,cohort_id,mentor_groups(name,lead_mentor_id)").eq("mentee_id",user.id)
   ]);
   if(memberships.error)throw memberships.error;if(groups.error)throw groups.error;
   for(const row of memberships.data||[]){
    const c=Array.isArray(row.cohorts)?row.cohorts[0]:row.cohorts;
    opts.push(option("Cohort · "+(c?.name||"Cohort"),"cohort",{p_cohort_id:row.cohort_id}));
   }
+  const leadIds=[...new Set((groups.data||[]).map(row=>Array.isArray(row.mentor_groups)?row.mentor_groups[0]?.lead_mentor_id:row.mentor_groups?.lead_mentor_id).filter(Boolean))];
+  const leads=leadIds.length?await db.from("profiles").select("id,full_name").in("id",leadIds):{data:[],error:null};
+  if(leads.error)throw leads.error;
   for(const row of groups.data||[]){
    const g=Array.isArray(row.mentor_groups)?row.mentor_groups[0]:row.mentor_groups;
    if(!g)continue;
    opts.push(option("Group · "+g.name,"group",{p_group_id:row.group_id}));
-   if(g.lead_mentor_id)opts.push(option("My mentor · "+(g.profiles?.full_name||"Private chat"),"mentor",{p_peer_id:g.lead_mentor_id,p_cohort_id:row.cohort_id}));
+   if(g.lead_mentor_id){const lead=(leads.data||[]).find(p=>p.id===g.lead_mentor_id);opts.push(option("My mentor · "+(lead?.full_name||"Private chat"),"mentor",{p_peer_id:g.lead_mentor_id,p_cohort_id:row.cohort_id}));}
   }
   opts.push(option("Administrator support","admin_support",{}));
  }else if(role==="mentor"){
   const {data,error}=await db.from("mentor_groups").select("id,name,cohort_id").eq("lead_mentor_id",user.id);
   if(error)throw error;
   for(const g of data||[])opts.push(option("Group · "+g.name,"group",{p_group_id:g.id}));
-  const {data:members,error:memberError}=await db.from("mentor_group_memberships").select("mentee_id,cohort_id,profiles:mentee_id(full_name)").in("group_id",(data||[]).map(g=>g.id));
+  const {data:members,error:memberError}=await db.from("mentor_group_memberships").select("mentee_id,cohort_id").in("group_id",(data||[]).map(g=>g.id));
   if(memberError)throw memberError;
-  for(const m of members||[]){const p=Array.isArray(m.profiles)?m.profiles[0]:m.profiles;opts.push(option("Private · "+(p?.full_name||"Mentee"),"mentor",{p_peer_id:m.mentee_id,p_cohort_id:m.cohort_id}));}
+  const menteeIds=[...new Set((members||[]).map(m=>m.mentee_id))];
+  const people=menteeIds.length?await db.from("profiles").select("id,full_name").in("id",menteeIds):{data:[],error:null};
+  if(people.error)throw people.error;
+  for(const m of members||[]){const p=(people.data||[]).find(x=>x.id===m.mentee_id);opts.push(option("Private · "+(p?.full_name||"Mentee"),"mentor",{p_peer_id:m.mentee_id,p_cohort_id:m.cohort_id}));}
  }else if(role==="administrator"){
   const [c,p]=await Promise.all([
    db.from("cohorts").select("id,name").order("created_at",{ascending:false}),
@@ -79,8 +85,9 @@ function bind(){
  $("chat-compose").addEventListener("submit",sendMessage);
 }
 window.addEventListener("gk:portal-ready",e=>{
- if(window.GK_CHAT_INITIALISED)return;window.GK_CHAT_INITIALISED=true;
  db=window.GK_PORTAL_DB;role=e.detail?.role;user=e.detail?.user;
- $("chat-widget").classList.remove("hidden");bind();
+ $("chat-widget").classList.remove("hidden");
+ if(!window.GK_CHAT_BOUND){bind();window.GK_CHAT_BOUND=true;}
+ if(!$("chat-panel").classList.contains("hidden"))loadOptions().catch(x=>status(x.message,true));
 });
 })();
