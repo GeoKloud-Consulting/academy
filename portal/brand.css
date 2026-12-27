@@ -471,3 +471,14 @@ a:focus-visible {
 .chat-compose button{align-self:end}
 .chat-panel #chat-status{margin:0;padding:0 12px 8px;font-size:12px}
 @media(max-width:480px){.chat-widget{right:12px;bottom:12px}.chat-panel{right:-4px;width:calc(100vw - 24px);height:min(600px,calc(100vh - 100px))}}
+
+/* Compact mentor group cards */
+#groups-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+#groups-list .group-card{margin:0;padding:12px;min-width:0}
+#groups-list .group-card h3{margin:0 0 6px;font-size:15px}
+#groups-list .group-card ul{margin:8px 0;padding-left:16px}
+#groups-list .group-card li{font-size:12px;gap:6px}
+#groups-list .group-card li button{padding:5px 8px;font-size:11px}
+#groups-list .group-card>button{padding:7px 10px;font-size:12px}
+@media(max-width:900px){#groups-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#groups-list{grid-template-columns:1fr}}
