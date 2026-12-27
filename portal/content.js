@@ -437,6 +437,7 @@
         <h3>Schedule a live session</h3>
 
         <form id="session-form" class="content-form">
+          <p class="muted">All session times use Africa/Lagos (WAT, UTC+1).</p>
           <label for="session-title">Session title</label>
           <input id="session-title" required maxlength="200">
 
