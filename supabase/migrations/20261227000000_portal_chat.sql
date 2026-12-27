@@ -130,11 +130,13 @@ revoke insert, update, delete on public.chat_rooms from anon, authenticated;
 grant select on public.chat_rooms to authenticated;
 grant select, insert on public.chat_messages to authenticated;
 
+drop function if exists public.get_or_create_chat_room(text, uuid, uuid, uuid);
+
 create or replace function public.get_or_create_chat_room(
-  p_room_type text,
   p_cohort_id uuid default null,
   p_group_id uuid default null,
-  p_peer_id uuid default null
+  p_peer_id uuid default null,
+  p_room_type text default null
 )
 returns uuid
 language plpgsql
@@ -234,5 +236,7 @@ begin
 end;
 $$;
 
-revoke all on function public.get_or_create_chat_room(text,uuid,uuid,uuid) from public;
-grant execute on function public.get_or_create_chat_room(text,uuid,uuid,uuid) to authenticated;
+revoke all on function public.get_or_create_chat_room(uuid,uuid,uuid,text) from public, anon;
+grant execute on function public.get_or_create_chat_room(uuid,uuid,uuid,text) to authenticated;
+
+notify pgrst, 'reload schema';
