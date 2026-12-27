@@ -8,6 +8,7 @@ let cohorts = [];
 let users = [];
 let eventsBound = false;
 let selectedDeleteUserId = null;
+let currentAdminId = null;
 
   const $ = id => document.getElementById(id);
 
@@ -99,6 +100,7 @@ let selectedDeleteUserId = null;
                     <button type="button" class="button-secondary"
                       data-archive-programme="${escapeHTML(p.id)}">Archive</button>
                   ` : ""}
+                  <button type="button" class="button-danger" data-delete-programme="${escapeHTML(p.id)}">Delete</button>
                 </td>
               </tr>
             `).join("")}
@@ -158,6 +160,7 @@ let selectedDeleteUserId = null;
                     <button type="button" class="button-secondary"
                       data-archive-cohort="${escapeHTML(c.id)}">Archive</button>
                   ` : ""}
+                  <button type="button" class="button-danger" data-delete-cohort="${escapeHTML(c.id)}">Delete</button>
                 </td>
               </tr>`;
           }).join("")}
@@ -296,6 +299,34 @@ async function saveCohort(event) {
     message(`Could not archive ${label}: ${error.message}`, true);
   }
 }
+  async function deleteManagedRecord(table, id, label) {
+    const record = (table === "programmes" ? programmes : cohorts).find(item => item.id === id);
+    if (!record) return;
+    try {
+      const dependencies = [];
+      if (table === "programmes") {
+        const r = await db.from("cohorts").select("id", { count: "exact", head: true }).eq("programme_id", id);
+        if (r.error) throw r.error;
+        if (r.count) dependencies.push(`${r.count} cohort(s)`);
+      } else {
+        const checks = await Promise.all([
+          ["mentee enrolments", db.from("memberships").select("id", { count: "exact", head: true }).eq("cohort_id", id)],
+          ["mentor assignments", db.from("mentor_assignments").select("id", { count: "exact", head: true }).eq("cohort_id", id)],
+          ["mentor groups", db.from("mentor_groups").select("id", { count: "exact", head: true }).eq("cohort_id", id)],
+          ["lessons", db.from("lessons").select("id", { count: "exact", head: true }).eq("cohort_id", id)],
+          ["learning resources", db.from("learning_resources").select("id", { count: "exact", head: true }).eq("cohort_id", id)],
+          ["live sessions", db.from("live_sessions").select("id", { count: "exact", head: true }).eq("cohort_id", id)]
+        ]);
+        for (const [name, result] of checks) { if (result.error) throw result.error; if (result.count) dependencies.push(`${result.count} ${name}`); }
+      }
+      if (dependencies.length) { message(`Cannot delete this ${label}: it still has ${dependencies.join(", ")}. Reassign or remove those records first.`, true); return; }
+      if (!confirm(`Permanently delete "${record.name}"? This cannot be undone.`)) return;
+      const result = await db.from(table).delete().eq("id", id).select("id").maybeSingle();
+      if (result.error) throw result.error;
+      if (!result.data) throw new Error("No record was deleted. Check administrator permissions.");
+      await loadData(); message(`${label.charAt(0).toUpperCase() + label.slice(1)} deleted.`);
+    } catch (error) { message(`Could not delete ${label}: ${error.message}`, true); }
+  }
   function editProgramme(id) {
     const p = programmes.find(item => item.id === id);
     if (!p) return;
@@ -371,7 +402,9 @@ async function saveCohort(event) {
     userMessage("Loading user accounts...");
 
     try {
-      const result = await portalOperation("list_users");
+      const [authResult, result] = await Promise.all([db.auth.getUser(), portalOperation("list_users")]);
+      if (authResult.error || !authResult.data.user) throw authResult.error || new Error("Administrator session could not be verified.");
+      currentAdminId = authResult.data.user.id;
       users = result.users || [];
 
       renderUsers();
@@ -426,8 +459,10 @@ async function saveCohort(event) {
               <td>${escapeHTML(user.account_status)}</td>
               <td>${user.must_change_password ? "Change required" : "Set"}</td>
               <td class="action-cell">
-                <button type="button" class="button-secondary"
-                  data-user-edit="${escapeHTML(user.id)}">Edit</button>
+                ${user.role !== "administrator" && user.id !== currentAdminId ? `
+                  <button type="button" class="button-secondary"
+                    data-user-edit="${escapeHTML(user.id)}">Edit</button>
+                ` : ""}
 
                 <button type="button" class="button-secondary"
                   data-user-status="${escapeHTML(user.id)}"
@@ -775,6 +810,8 @@ async function saveCohort(event) {
       if (target.dataset.archiveCohort) {
         archiveRecord("cohorts", target.dataset.archiveCohort, "cohort");
       }
+      if (target.dataset.deleteProgramme) deleteManagedRecord("programmes", target.dataset.deleteProgramme, "programme");
+      if (target.dataset.deleteCohort) deleteManagedRecord("cohorts", target.dataset.deleteCohort, "cohort");
 
       if (target.dataset.userEdit) {
         editUser(target.dataset.userEdit);
