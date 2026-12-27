@@ -764,14 +764,33 @@
 
       if (!payload.title) throw new Error("Enter a session title.");
 
+      // Prevent overlapping scheduled sessions within the same mentor group.
+      // Different groups may run sessions concurrently; cohort-wide sessions
+      // are checked only against other cohort-wide sessions.
+      let conflictsQuery = db.from("live_sessions")
+        .select("id,title,starts_at,ends_at")
+        .eq("cohort_id", payload.cohort_id)
+        .eq("status", "scheduled")
+        .lt("starts_at", payload.ends_at)
+        .gt("ends_at", payload.starts_at);
+
+      conflictsQuery = payload.group_id
+        ? conflictsQuery.eq("group_id", payload.group_id)
+        : conflictsQuery.is("group_id", null);
+
+      const { data: conflicts, error: conflictError } = await conflictsQuery;
+      if (conflictError) throw conflictError;
+      if (conflicts?.length) {
+        throw new Error("This group already has a scheduled session during that time. Choose another time.");
+      }
+
       const { error } = await db.from("live_sessions").insert(payload);
       if (error) throw error;
 
       await loadCohortContent();
       setMessage("Live session scheduled.");
     } catch (error) {
-      const detail = error.code === "23P01" ? "This time conflicts with another mentor session. Choose a different time." : error.message;
-      setMessage("Session could not be scheduled: " + detail, true);
+      setMessage("Session could not be scheduled: " + error.message, true);
     }
   }
 
