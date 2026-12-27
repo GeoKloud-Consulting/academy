@@ -1,0 +1,86 @@
+(() => {
+"use strict";
+let db, user, role, rooms=[], activeRoom=null;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function status(text,error=false){$("chat-status").textContent=text;$("chat-status").classList.toggle("error",error);}
+function open(){ $("chat-panel").classList.remove("hidden"); loadOptions().catch(e=>status(e.message,true)); }
+function close(){ $("chat-panel").classList.add("hidden"); }
+function option(label,kind,args){return {label,kind,args};}
+async function loadOptions(){
+ const host=$("chat-room-options");host.innerHTML="Loading conversations...";
+ const opts=[];
+ if(role==="mentee"){
+  const [memberships,groups]=await Promise.all([
+   db.from("memberships").select("cohort_id,cohorts(name)").eq("mentee_id",user.id).eq("status","active"),
+   db.from("mentor_group_memberships").select("group_id,cohort_id,mentor_groups(name,lead_mentor_id,profiles:lead_mentor_id(full_name))").eq("mentee_id",user.id)
+  ]);
+  if(memberships.error)throw memberships.error;if(groups.error)throw groups.error;
+  for(const row of memberships.data||[]){
+   const c=Array.isArray(row.cohorts)?row.cohorts[0]:row.cohorts;
+   opts.push(option("Cohort · "+(c?.name||"Cohort"),"cohort",{p_cohort_id:row.cohort_id}));
+  }
+  for(const row of groups.data||[]){
+   const g=Array.isArray(row.mentor_groups)?row.mentor_groups[0]:row.mentor_groups;
+   if(!g)continue;
+   opts.push(option("Group · "+g.name,"group",{p_group_id:row.group_id}));
+   if(g.lead_mentor_id)opts.push(option("My mentor · "+(g.profiles?.full_name||"Private chat"),"mentor",{p_peer_id:g.lead_mentor_id,p_cohort_id:row.cohort_id}));
+  }
+  opts.push(option("Administrator support","admin_support",{}));
+ }else if(role==="mentor"){
+  const {data,error}=await db.from("mentor_groups").select("id,name,cohort_id").eq("lead_mentor_id",user.id);
+  if(error)throw error;
+  for(const g of data||[])opts.push(option("Group · "+g.name,"group",{p_group_id:g.id}));
+  const {data:members,error:memberError}=await db.from("mentor_group_memberships").select("mentee_id,cohort_id,profiles:mentee_id(full_name)").in("group_id",(data||[]).map(g=>g.id));
+  if(memberError)throw memberError;
+  for(const m of members||[]){const p=Array.isArray(m.profiles)?m.profiles[0]:m.profiles;opts.push(option("Private · "+(p?.full_name||"Mentee"),"mentor",{p_peer_id:m.mentee_id,p_cohort_id:m.cohort_id}));}
+ }else if(role==="administrator"){
+  const [c,p]=await Promise.all([
+   db.from("cohorts").select("id,name").order("created_at",{ascending:false}),
+   db.from("profiles").select("id,full_name").eq("role","mentee").eq("account_status","active").order("full_name")
+  ]);
+  if(c.error)throw c.error;if(p.error)throw p.error;
+  for(const x of c.data||[])opts.push(option("Cohort · "+x.name,"cohort",{p_cohort_id:x.id}));
+  for(const x of p.data||[])opts.push(option("Support · "+x.full_name,"admin_support",{p_peer_id:x.id}));
+ }
+ host.innerHTML=opts.length?opts.map((o,i)=>'<button type="button" data-chat-option="'+i+'">'+esc(o.label)+'</button>').join(""):'<p class="muted">No conversations are available yet.</p>';
+ host._options=opts;
+ status("Choose a conversation.");
+}
+async function selectOption(index){
+ const opt=$("chat-room-options")._options?.[index];if(!opt)return;
+ status("Opening conversation...");
+ const {data,error}=await db.rpc("get_or_create_chat_room",{p_room_type:opt.kind,p_cohort_id:opt.args.p_cohort_id||null,p_group_id:opt.args.p_group_id||null,p_peer_id:opt.args.p_peer_id||null});
+ if(error)throw error;
+ const {data:room,error:roomError}=await db.from("chat_rooms").select("id,room_type,cohort_id,group_id,mentee_id,mentor_id").eq("id",data).single();
+ if(roomError)throw roomError;
+ activeRoom=room;$("chat-room-title").textContent=opt.label;await loadMessages();
+}
+async function loadMessages(){
+ if(!activeRoom)return;
+ const {data,error}=await db.from("chat_messages").select("id,sender_id,body,created_at").eq("room_id",activeRoom.id).order("created_at",{ascending:true}).limit(150);
+ if(error)throw error;
+ const host=$("chat-messages");
+ host.innerHTML=(data||[]).map(m=>'<article class="chat-message '+(m.sender_id===user.id?'mine':'')+'"><p>'+esc(m.body)+'</p><time>'+new Date(m.created_at).toLocaleString()+'</time></article>').join("")||'<p class="muted">No messages yet. Start the conversation.</p>';
+ host.scrollTop=host.scrollHeight;
+}
+async function sendMessage(e){
+ e.preventDefault();if(!activeRoom)return status("Choose a conversation first.",true);
+ const input=$("chat-message-input"),body=input.value.trim();if(!body)return;
+ const button=$("chat-compose").querySelector("button");button.disabled=true;
+ try{
+  const {error}=await db.from("chat_messages").insert({room_id:activeRoom.id,sender_id:user.id,body});
+  if(error)throw error;input.value="";await loadMessages();status("Message sent.");
+ }catch(err){status(err.message,true);}finally{button.disabled=false;}
+}
+function bind(){
+ $("chat-launcher").addEventListener("click",open);$("chat-close").addEventListener("click",close);
+ $("chat-room-options").addEventListener("click",e=>{const b=e.target.closest("[data-chat-option]");if(b)selectOption(Number(b.dataset.chatOption)).catch(x=>status(x.message,true));});
+ $("chat-compose").addEventListener("submit",sendMessage);
+}
+window.addEventListener("gk:portal-ready",e=>{
+ if(window.GK_CHAT_INITIALISED)return;window.GK_CHAT_INITIALISED=true;
+ db=window.GK_PORTAL_DB;role=e.detail?.role;user=e.detail?.user;
+ $("chat-widget").classList.remove("hidden");bind();
+});
+})();
