@@ -769,7 +769,8 @@
       await loadCohortContent();
       setMessage("Live session scheduled.");
     } catch (error) {
-      setMessage("Session could not be saved: " + error.message, true);
+      const detail = error.code === "23P01" ? "This time conflicts with another mentor session. Choose a different time." : error.message;
+      setMessage("Session could not be scheduled: " + detail, true);
     }
   }
 
