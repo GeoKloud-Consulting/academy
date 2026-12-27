@@ -50,6 +50,7 @@ function showLogin() {
   loginView.classList.remove("hidden");
   dashboardView.classList.add("hidden");
   passwordChangeView.classList.add("hidden");
+  document.getElementById("chat-widget")?.classList.add("hidden");
 }
 
   function showDashboard() {
@@ -62,6 +63,7 @@ function showLogin() {
     loginView.classList.add("hidden");
     dashboardView.classList.add("hidden");
     passwordChangeView.classList.remove("hidden");
+    document.getElementById("chat-widget")?.classList.add("hidden");
   }
 
   async function loadAdminStatistics() {
