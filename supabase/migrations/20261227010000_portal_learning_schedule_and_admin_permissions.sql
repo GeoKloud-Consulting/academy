@@ -32,8 +32,9 @@ create index if not exists lessons_cohort_group_week_idx
 comment on column public.lessons.week_number is 'Academy teaching week, starting at 1.';
 comment on column public.lessons.weekly_task is 'Task or assignment for this teaching week.';
 
--- Validate existing scheduled sessions before installing the global exclusion rule.
-do $$
+-- Validate scheduled session time ranges without imposing a global no-overlap
+-- rule. Different mentor groups may legitimately run sessions simultaneously.
+do $
 begin
   if exists (
     select 1
@@ -41,37 +42,15 @@ begin
     where status = 'scheduled'
       and (starts_at is null or ends_at is null or ends_at <= starts_at)
   ) then
-    raise exception 'Scheduled sessions contain missing or invalid start/end times. Correct them before applying the scheduling constraint.';
+    raise exception 'Scheduled sessions contain invalid start/end times. Correct them before applying the scheduling migration.';
   end if;
+end $;
 
-  if exists (
-    select 1
-    from public.live_sessions a
-    join public.live_sessions b
-      on a.id < b.id
-     and a.status = 'scheduled'
-     and b.status = 'scheduled'
-     and tstzrange(a.starts_at, a.ends_at, '[)') && tstzrange(b.starts_at, b.ends_at, '[)')
-  ) then
-    raise exception 'Existing scheduled live sessions overlap. Resolve those clashes before applying the global scheduling constraint.';
-  end if;
-end $$;
-
-do $$
-begin
-  if not exists (
-    select 1 from pg_constraint
-    where conrelid = 'public.live_sessions'::regclass
-      and conname = 'live_sessions_no_scheduled_overlap'
-  ) then
-    alter table public.live_sessions
-      add constraint live_sessions_no_scheduled_overlap
-      exclude using gist (
-        tstzrange(starts_at, ends_at, '[)') with &&
-      )
-      where (status = 'scheduled');
-  end if;
-end $$;
+-- Scheduling conflicts are validated by the portal UI for now. Database-level
+-- mentor-specific enforcement should be added only after session ownership is
+-- explicitly modelled; created_by is not a reliable substitute for ownership.
+alter table public.live_sessions
+  drop constraint if exists live_sessions_no_scheduled_overlap;
 
 comment on column public.live_sessions.starts_at is 'Session start instant; portal displays and accepts times in Africa/Lagos (WAT, UTC+01:00).';
 comment on column public.live_sessions.ends_at is 'Session end instant; portal displays and accepts times in Africa/Lagos (WAT, UTC+01:00).';
