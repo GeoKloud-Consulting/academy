@@ -58,8 +58,39 @@
     <section id="dashboard-view" class="dashboard hidden" aria-labelledby="welcome-title">
       <header class="topbar">
         <div class="brand-lockup"><div class="brand-logo brand-logo-small"><img src="/logo.png" alt="GeoKloud Academy"></div><div><strong>GeoKloud Academy</strong><span>Learning Portal</span></div></div>
-        <button id="logout-button" class="button-secondary" type="button">Sign out</button>
+        <div class="topbar-actions">
+          <button id="menu-toggle" class="button-secondary menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu" aria-label="Open navigation"><span aria-hidden="true">☰</span> Menu</button>
+          <div class="profile-wrap">
+            <button id="profile-toggle" class="button-secondary" type="button" aria-expanded="false" aria-controls="profile-panel">My profile</button>
+            <section id="profile-panel" class="profile-panel hidden" aria-label="My profile">
+              <h3 id="profile-name">My profile</h3><p id="profile-email" class="muted"></p>
+              <form id="profile-form">
+                <label for="profile-phone">Phone number</label><input id="profile-phone" type="tel" autocomplete="tel" placeholder="Enter your phone number">
+                <button type="submit">Save profile</button>
+              </form>
+              <form id="profile-password-form">
+                <h4>Change password</h4>
+                <label for="profile-new-password">New password</label><input id="profile-new-password" type="password" minlength="10" autocomplete="new-password" required>
+                <label for="profile-confirm-password">Confirm new password</label><input id="profile-confirm-password" type="password" minlength="10" autocomplete="new-password" required>
+                <button type="submit">Update password</button>
+              </form>
+              <p id="profile-message" class="message" role="status" aria-live="polite"></p>
+              <button id="logout-button" class="button-secondary" type="button">Sign out</button>
+            </section>
+          </div>
+        </div>
       </header>
+      <nav id="main-menu" class="main-menu hidden" aria-label="Main navigation">
+        <div id="admin-menu-links">
+          <button type="button" class="admin-nav-link active" data-admin-view="dashboard">Dashboard</button>
+          <button type="button" class="admin-nav-link" data-admin-view="programmes">Programmes</button>
+          <button type="button" class="admin-nav-link" data-admin-view="cohorts">Cohorts</button>
+          <button type="button" class="admin-nav-link" data-admin-view="learning">Learning workspace</button>
+          <button type="button" class="admin-nav-link" data-admin-view="users">User management</button>
+          <button type="button" class="admin-nav-link" data-admin-view="groups">Mentor groups</button>
+        </div>
+        <div id="learner-menu-links" class="hidden"><a href="#mentor-panel">My workspace</a><a href="#mentee-panel">My learning</a></div>
+      </nav>
       <div class="welcome-block">
         <p class="eyebrow">YOUR WORKSPACE</p>
         <h1 id="welcome-title">Welcome</h1>
@@ -78,8 +109,9 @@
     <button type="button" class="admin-nav-link" data-admin-view="groups">Mentor groups</button>
   </aside>
   <div class="admin-main">
-    <section class="management-card preview-controls" aria-label="Administrator view switcher"><h3>View switcher</h3><p class="muted">Preview a mentor or mentee workspace without changing your administrator session.</p><div class="form-row"><div><label for="preview-role">Role</label><select id="preview-role"><option value="mentor">Mentor</option><option value="mentee">Mentee</option></select></div><div><label for="preview-target">Account</label><select id="preview-target"><option value="">Select account</option></select></div><div><label for="preview-cohort">Cohort</label><select id="preview-cohort"><option value="">Select cohort</option></select></div><div><label for="preview-group">Group</label><select id="preview-group"><option value="">Select group</option></select></div></div><div class="form-actions"><button id="preview-start" type="button">Preview workspace</button><button id="preview-exit" type="button" class="button-secondary">Exit preview</button></div><p id="preview-message" class="message" role="status" aria-live="polite"></p><div id="preview-banner" class="preview-banner hidden"><strong id="preview-banner-text"></strong><span>Read-only administrator preview</span></div><div id="admin-preview-workspace"></div></section>
+
     <section id="admin-view-dashboard" class="admin-view">
+          <section class="management-card preview-controls" aria-label="Administrator view switcher"><h3>View switcher</h3><p class="muted">Preview a mentor or mentee workspace without changing your administrator session.</p><div class="form-row"><div><label for="preview-role">Role</label><select id="preview-role"><option value="mentor">Mentor</option><option value="mentee">Mentee</option></select></div><div><label for="preview-target">Account</label><select id="preview-target"><option value="">Select account</option></select></div><div><label for="preview-cohort">Cohort</label><select id="preview-cohort"><option value="">Select cohort</option></select></div><div><label for="preview-group">Group</label><select id="preview-group"><option value="">Select group</option></select></div></div><div class="form-actions"><button id="preview-start" type="button">Preview workspace</button><button id="preview-exit" type="button" class="button-secondary">Exit preview</button></div><p id="preview-message" class="message" role="status" aria-live="polite"></p><div id="preview-banner" class="preview-banner hidden"><strong id="preview-banner-text"></strong><span>Read-only administrator preview</span></div><div id="admin-preview-workspace"></div></section>
       <h2>Administrator dashboard</h2>
         <p class="muted">Your portal management workspace.</p>
         <div class="stat-grid">
