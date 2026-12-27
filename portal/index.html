@@ -91,6 +91,7 @@
           <button type="button" class="admin-nav-link" data-admin-view="groups">Mentor groups</button>
         </div>
         <div id="learner-menu-links" class="hidden"></div>
+        <button type="button" id="open-chats" class="main-menu-chat">Chats</button>
       </nav>
       <div class="welcome-block">
         <p class="eyebrow">DASHBOARD</p>
@@ -316,7 +317,7 @@
         <section id="mentee-learning" class="hidden"></section>
       </div>
       <footer class="footer">© <span id="year"></span> GeoKloud Academy</footer>
-      <div id="chat-widget" class="chat-widget hidden"><button id="chat-launcher" class="chat-launcher" type="button" aria-label="Open chats">Chat</button><section id="chat-panel" class="chat-panel hidden" aria-label="Portal chats"><header><strong>Academy chat</strong><button id="chat-close" class="button-secondary" type="button" aria-label="Close chat">×</button></header><div id="chat-room-options" class="chat-room-options"></div><div id="chat-room-title" class="chat-room-title">Select a conversation</div><div id="chat-messages" class="chat-messages" aria-live="polite"></div><form id="chat-compose" class="chat-compose"><textarea id="chat-message-input" rows="2" maxlength="5000" placeholder="Write a message..." required></textarea><button type="submit">Send</button></form><p id="chat-status" class="message" role="status" aria-live="polite"></p></section></div>
+      <div id="chat-widget" class="chat-widget hidden"><section id="chat-panel" class="chat-panel hidden" aria-label="Portal chats"><header><strong>Chats</strong><button id="chat-close" class="button-secondary" type="button" aria-label="Close chats">×</button></header><div class="chat-shell"><section id="chat-list-view" class="chat-list-view"><div class="chat-list-heading"><h2>Conversations</h2><p class="muted">Your cohort and direct conversations</p></div><div id="chat-room-options" class="chat-room-options"></div></section><section id="chat-conversation-view" class="chat-conversation-view hidden"><div class="chat-room-title"><button id="chat-back" type="button" class="chat-back" aria-label="Back to conversations">←</button><strong id="chat-room-title">Conversation</strong></div><div id="chat-messages" class="chat-messages" aria-live="polite"></div><form id="chat-compose" class="chat-compose"><textarea id="chat-message-input" rows="2" maxlength="5000" placeholder="Write a message..." required></textarea><button type="submit">Send</button></form></section></div><p id="chat-status" class="message" role="status" aria-live="polite"></p></section></div>
     </section>
   </main>
 </body>
