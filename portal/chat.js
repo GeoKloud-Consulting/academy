@@ -16,7 +16,7 @@ async function buildOptions(){
   const cids=[...new Set((mr.data||[]).map(x=>x.cohort_id))],gids=[...new Set((gr.data||[]).map(x=>x.group_id))];
   const [cr,gs]=await Promise.all([cids.length?db.from("cohorts").select("id,name").in("id",cids):{data:[],error:null},gids.length?db.from("mentor_groups").select("id,name,lead_mentor_id,cohort_id").in("id",gids):{data:[],error:null}]);
   if(cr.error)throw cr.error;if(gs.error)throw gs.error;
-  for(const c of cr.data||[])opts.push(option(c.name,"cohort",{p_cohort_id:c.id},true));
+  for(const c of cr.data||[])opts.push(option("General Cohort Chat · "+c.name,"cohort",{p_cohort_id:c.id},true));
   const leads=[...new Set((gs.data||[]).map(g=>g.lead_mentor_id).filter(Boolean))],pr=leads.length?await db.from("profiles").select("id,full_name").in("id",leads):{data:[],error:null};if(pr.error)throw pr.error;
   for(const g of gs.data||[]){opts.push(option(g.name,"group",{p_group_id:g.id}));if(g.lead_mentor_id){const p=(pr.data||[]).find(x=>x.id===g.lead_mentor_id);opts.push(option(p?.full_name||"My mentor","mentor",{p_peer_id:g.lead_mentor_id,p_cohort_id:g.cohort_id}));}}
   opts.push(option("Administrator Support","admin_support",{}));
@@ -32,7 +32,7 @@ async function buildOptions(){
  }else if(role==="administrator"){
   const [cr,pr]=await Promise.all([db.from("cohorts").select("id,name").order("created_at",{ascending:false}),db.from("profiles").select("id,full_name").eq("role","mentee").eq("account_status","active").order("full_name")]);
   if(cr.error)throw cr.error;if(pr.error)throw pr.error;
-  for(const c of cr.data||[]){opts.push(option(c.name,"cohort",{p_cohort_id:c.id},true));opts.push(option("Mentors · "+c.name,"mentors_cohort",{p_cohort_id:c.id}));}
+  for(const c of cr.data||[]){opts.push(option("General Cohort Chat · "+c.name,"cohort",{p_cohort_id:c.id},true));opts.push(option("Other Mentors · "+c.name,"mentors_cohort",{p_cohort_id:c.id}));}
   for(const p of pr.data||[])opts.push(option(p.full_name,"admin_support",{p_peer_id:p.id}));
  }
  return opts;
@@ -116,7 +116,12 @@ async function toggleStar(messageId){
 async function togglePin(messageId){
  const {data,error}=await db.from("chat_message_pins").select("message_id").eq("message_id",messageId).maybeSingle();if(error)throw error;
  if(data){const r=await db.from("chat_message_pins").delete().eq("message_id",messageId);if(r.error)throw r.error;}
- else{const r=await db.from("chat_message_pins").insert({message_id:messageId,room_id:activeRoom.id,pinned_by:user.id});if(r.error)throw r.error;}
+ else{
+  const {count,error:countError}=await db.from("chat_message_pins").select("message_id",{count:"exact",head:true}).eq("room_id",activeRoom.id);
+  if(countError)throw countError;
+  if((count||0)>=3){status("This conversation already has three pinned messages. Unpin one before adding another.",true);return;}
+  const r=await db.from("chat_message_pins").insert({message_id:messageId,room_id:activeRoom.id,pinned_by:user.id});if(r.error)throw r.error;
+ }
  await loadMessages();
 }
 async function sendMessage(e){
