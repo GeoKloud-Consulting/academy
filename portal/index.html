@@ -90,10 +90,10 @@
           <button type="button" class="admin-nav-link" data-admin-view="users">User management</button>
           <button type="button" class="admin-nav-link" data-admin-view="groups">Mentor groups</button>
         </div>
-        <div id="learner-menu-links" class="hidden"><a href="#mentor-panel">My workspace</a><a href="#mentee-panel">My learning</a></div>
+        <div id="learner-menu-links" class="hidden"></div>
       </nav>
       <div class="welcome-block">
-        <p class="eyebrow">YOUR WORKSPACE</p>
+        <p class="eyebrow">DASHBOARD</p>
         <h1 id="welcome-title">Welcome</h1>
         <p id="user-summary" class="muted"></p>
       </div>
@@ -221,7 +221,7 @@
   <p id="management-message" class="message" role="status" aria-live="polite"></p>
     </section>
     <section id="admin-view-learning" class="admin-view hidden"></section>
-    <section id="admin-view-groups" class="admin-view hidden"><h2>Mentor group management</h2><p class="muted">Create cohort groups, assign a lead mentor and allocate enrolled mentees.</p><div class="management-card"><h3>Create a group</h3><form id="group-form" class="management-form"><label for="group-cohort">Cohort</label><select id="group-cohort" required><option value="">Select cohort</option></select><label for="group-name">Group name</label><input id="group-name" required maxlength="150"><label for="group-description">Description</label><textarea id="group-description" rows="2"></textarea><label for="group-mentor">Lead mentor</label><select id="group-mentor" required><option value="">Select lead mentor</option></select><button type="submit">Create group</button></form></div><div class="management-card"><h3>Assign a mentee</h3><form id="group-member-form" class="management-form"><label for="group-member-cohort">Cohort</label><select id="group-member-cohort" required><option value="">Select cohort</option></select><label for="group-member-group">Group</label><select id="group-member-group" required><option value="">Select group</option></select><label for="group-member">Enrolled mentee</label><select id="group-member" required><option value="">Select mentee</option></select><button type="submit">Assign to group</button></form></div><p id="groups-message" class="message" role="status" aria-live="polite"></p><div class="section-heading"><h3>Existing groups</h3><button id="groups-refresh" type="button" class="button-secondary">Refresh groups</button></div><div id="groups-list" class="management-table-wrap"></div></section>
+    <section id="admin-view-groups" class="admin-view hidden"><h2>Mentor group management</h2><p class="muted">Create cohort groups, assign a lead mentor and allocate enrolled mentees.</p><div class="management-card"><h3>Create a group</h3><form id="group-form" class="management-form"><label for="group-cohort">Cohort</label><select id="group-cohort" required><option value="">Select cohort</option></select><label for="group-name">Group name</label><input id="group-name" required maxlength="150"><label for="group-mentor">Lead mentor</label><select id="group-mentor" required><option value="">Select lead mentor</option></select><button type="submit">Create group</button></form></div><div class="management-card"><h3>Assign a mentee</h3><form id="group-member-form" class="management-form"><label for="group-member-cohort">Cohort</label><select id="group-member-cohort" required><option value="">Select cohort</option></select><label for="group-member-group">Group</label><select id="group-member-group" required><option value="">Select group</option></select><label for="group-member">Enrolled mentee</label><select id="group-member" required><option value="">Select mentee</option></select><button type="submit">Assign to group</button></form></div><p id="groups-message" class="message" role="status" aria-live="polite"></p><div class="section-heading"><h3>Existing groups</h3><button id="groups-refresh" type="button" class="button-secondary">Refresh groups</button></div><div id="groups-list" class="management-table-wrap"></div></section>
    <section id="admin-view-users" class="admin-view hidden">
   <h2>User management</h2>
   <p class="muted">Create and manage mentor and mentee accounts.</p>
