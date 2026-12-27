@@ -543,3 +543,7 @@ a:focus-visible {
 .mentor-group-row small,.mentor-mentee-row small,.mentor-session-row small{color:var(--gk-muted);font-size:12px}
 .mentor-empty{padding:12px 0;color:var(--gk-muted);font-size:13px}
 @media(max-width:760px){.mentor-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.mentor-section-grid{grid-template-columns:1fr}}
+
+
+.chat-list-heading-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.chat-list-heading-row button{flex:0 0 auto;padding:8px 11px;font-size:12px}
