@@ -201,7 +201,7 @@ function showLogin() {
     if (peopleResult.error) console.warn("Mentee profile details unavailable:", peopleResult.error);
     const people = peopleResult.data || [];
     const totalMentees = menteeIds.length;
-    const activeCohorts = new Set(groupRows.map(group => group.cohort_id)).size;
+    const activeCohorts = new Set(groupRows.filter(group => { const cohort = Array.isArray(group.cohorts) ? group.cohorts[0] : group.cohorts; return cohort?.status === "active"; }).map(group => group.cohort_id)).size;
 
     container.innerHTML = `
       <div class="mentor-overview">
@@ -221,7 +221,7 @@ function showLogin() {
         </section>
         <section class="mentor-section-card">
           <h3>Upcoming live sessions</h3>
-          ${sessions.length ? sessions.map(session => `<div class="mentor-session-row"><div><strong>${escapeHTML(session.title || "Live learning session")}</strong><small>${escapeHTML(session.session_date || "Date to be confirmed")}${session.starts_at ? " · " + escapeHTML(String(session.starts_at).slice(0, 5)) : ""}</small></div></div>`).join("") : '<p class="mentor-empty">No upcoming sessions are scheduled for your groups.</p>'}
+          ${sessions.length ? sessions.map(session => `<div class="mentor-session-row"><div><strong>${escapeHTML(session.title || "Live learning session")}</strong><small>${escapeHTML(session.starts_at ? new Date(session.starts_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }) : "Date to be confirmed")}</small></div></div>`).join("") : '<p class="mentor-empty">No upcoming sessions are scheduled for your groups.</p>'}
         </section>
         <section class="mentor-section-card">
           <h3>My mentees</h3>
