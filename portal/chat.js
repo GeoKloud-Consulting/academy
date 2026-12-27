@@ -37,9 +37,17 @@ async function loadOptions(){
   }
   opts.push(option("Administrator support","admin_support",{}));
  }else if(role==="mentor"){
-  const {data,error}=await db.from("mentor_groups").select("id,name,cohort_id").eq("lead_mentor_id",user.id);
-  if(error)throw error;
-  for(const g of data||[])opts.push(option("Group · "+g.name,"group",{p_group_id:g.id}));
+  const [assignments,groups]=await Promise.all([
+   db.from("mentor_assignments").select("cohort_id").eq("mentor_id",user.id),
+   db.from("mentor_groups").select("id,name,cohort_id").eq("lead_mentor_id",user.id)
+  ]);
+  if(assignments.error)throw assignments.error;if(groups.error)throw groups.error;
+  const assignedCohortIds=[...new Set((assignments.data||[]).map(x=>x.cohort_id))];
+  const assignedCohorts=assignedCohortIds.length?await db.from("cohorts").select("id,name").in("id",assignedCohortIds):{data:[],error:null};
+  if(assignedCohorts.error)throw assignedCohorts.error;
+  for(const c of assignedCohorts.data||[])opts.push(option("Mentors' cohort · "+c.name,"mentors_cohort",{p_cohort_id:c.id}));
+  const data=groups.data||[];
+  for(const g of data)opts.push(option("Group · "+g.name,"group",{p_group_id:g.id}));
   const mentorGroupIds=(data||[]).map(g=>g.id);
   const {data:members,error:memberError}=mentorGroupIds.length
    ? await db.from("mentor_group_memberships").select("mentee_id,cohort_id").in("group_id",mentorGroupIds)
@@ -55,7 +63,10 @@ async function loadOptions(){
    db.from("profiles").select("id,full_name").eq("role","mentee").eq("account_status","active").order("full_name")
   ]);
   if(c.error)throw c.error;if(p.error)throw p.error;
-  for(const x of c.data||[])opts.push(option("Cohort · "+x.name,"cohort",{p_cohort_id:x.id}));
+  for(const x of c.data||[]){
+   opts.push(option("General cohort · "+x.name,"cohort",{p_cohort_id:x.id}));
+   opts.push(option("Mentors' cohort · "+x.name,"mentors_cohort",{p_cohort_id:x.id}));
+  }
   // Admins have no personal support room; each entry opens the mentee's
   // incoming support conversation so the admin can reply.
   for(const mentee of p.data||[]){
