@@ -265,7 +265,12 @@
         <h3>Lessons</h3>
         <div class="content-record-list">
           ${lessons.length
-            ? lessons.map(renderLesson).join("")
+            ? [...new Set(lessons.map(l => Number(l.week_number || 1)))].sort((a,b) => a-b).map(week => `
+                <section class="lesson-week">
+                  <h4>Week ${week}</h4>
+                  ${lessons.filter(l => Number(l.week_number || 1) === week).map(renderLesson).join("")}
+                </section>
+              `).join("")
             : '<p class="empty-state">No lessons are available yet.</p>'}
         </div>
       </section>
@@ -357,7 +362,6 @@
         <p class="content-status">Week ${escapeHTML(lesson.week_number ?? 1)}</p>
         <div class="lesson-body">${escapeHTML(lesson.content || "")}</div>
         ${lesson.weekly_task ? `<div class="panel-note"><strong>Task for the week</strong><p>${escapeHTML(lesson.weekly_task)}</p></div>` : ""}
-        <div class="lesson-body">${escapeHTML(lesson.content || "")}</div>
       </article>
     `;
   }
@@ -426,7 +430,6 @@
             `;
           }).join("")}
         </div>
-      </article>
       </article>
     `;
   }
