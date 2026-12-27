@@ -17,6 +17,7 @@
   const passwordChangeMessage = document.getElementById("password-change-message");
   const passwordChangeButton = document.getElementById("password-change-button");
   const passwordLogoutButton = document.getElementById("password-logout-button");
+  let activeProfile = null;
 
   const setMessage = (element, message, isError = false) => {
     element.textContent = message;
@@ -49,6 +50,7 @@ function showLogin() {
   loginView.classList.remove("hidden");
   dashboardView.classList.add("hidden");
   passwordChangeView.classList.add("hidden");
+  document.getElementById("chat-widget")?.classList.add("hidden");
 }
 
   function showDashboard() {
@@ -61,6 +63,7 @@ function showLogin() {
     loginView.classList.add("hidden");
     dashboardView.classList.add("hidden");
     passwordChangeView.classList.remove("hidden");
+    document.getElementById("chat-widget")?.classList.add("hidden");
   }
 
   async function loadAdminStatistics() {
@@ -128,13 +131,6 @@ function showLogin() {
 
     card.append(title, programme, dates, status);
 
-    if (cohort.description) {
-      const description = document.createElement("p");
-      description.textContent = cohort.description;
-      description.style.margin = "8px 0 0";
-      card.appendChild(description);
-    }
-
     return card;
   }
 
@@ -162,38 +158,93 @@ function showLogin() {
 
   async function loadMentorCohorts(user) {
     const container = document.getElementById("mentor-cohorts");
-
-    container.textContent = "Loading your assigned cohorts...";
-
-    const { data, error } = await db
-      .from("mentor_assignments")
-      .select(`
-        cohorts (
-          id,
-          name,
-          description,
-          start_date,
-          end_date,
-          status,
-          programmes ( name )
-        )
-      `)
-      .eq("mentor_id", user.id);
-
+    container.innerHTML = '<p class="muted">Loading your mentor workspace...</p>';
+    const { data: groups, error } = await db.from("mentor_groups")
+      .select("id,name,cohort_id,cohorts(id,name,status,start_date,end_date)")
+      .eq("lead_mentor_id", user.id)
+      .order("name");
     if (error) {
-      console.error("Mentor cohort loading error:", error);
-      container.textContent = "Unable to load your assigned cohorts. Please try again.";
+      console.error("Mentor group loading error:", error);
+      container.textContent = "Unable to load your mentor workspace. Please try again.";
       setMessage(dashboardMessage, error.message, true);
       return;
     }
 
-    const cohorts = extractCohorts(data);
+    const groupRows = groups || [];
+    const groupIds = groupRows.map(group => group.id);
+    const cohortIds = [...new Set(groupRows.map(group => group.cohort_id).filter(Boolean))];
+    const [memberResult, sessionResult, lessonResult] = await Promise.all([
+      groupIds.length
+        ? db.from("mentor_group_memberships").select("group_id,mentee_id").in("group_id", groupIds)
+        : Promise.resolve({ data: [], error: null }),
+      cohortIds.length
+        ? db.from("live_sessions").select("id,title,starts_at,ends_at,cohort_id,group_id,status").in("cohort_id", cohortIds).eq("status", "scheduled").gte("starts_at", new Date().toISOString()).order("starts_at").limit(20)
+        : Promise.resolve({ data: [], error: null }),
+      cohortIds.length
+        ? db.from("lessons").select("id,cohort_id,group_id").in("cohort_id", cohortIds)
+        : Promise.resolve({ data: [], error: null })
+    ]);
+    const failed = [memberResult, sessionResult, lessonResult].find(result => result.error);
+    if (failed) {
+      console.error("Mentor dashboard data error:", failed.error);
+      setMessage(dashboardMessage, "Some mentor dashboard information could not be loaded: " + failed.error.message, true);
+    }
 
-    renderCohorts(
-      container,
-      cohorts,
-      "No cohorts have been assigned to you yet."
-    );
+    const members = memberResult.data || [];
+    const visibleGroupIds = new Set(groupIds);
+    const sessions = (sessionResult.data || []).filter(item => !item.group_id || visibleGroupIds.has(item.group_id)).slice(0, 8);
+    const lessons = (lessonResult.data || []).filter(item => !item.group_id || visibleGroupIds.has(item.group_id));
+    const menteeIds = [...new Set(members.map(row => row.mentee_id))];
+    const peopleResult = menteeIds.length
+      ? await db.from("profiles").select("id,full_name,email").in("id", menteeIds).order("full_name")
+      : { data: [], error: null };
+    if (peopleResult.error) console.warn("Mentee profile details unavailable:", peopleResult.error);
+    const people = peopleResult.data || [];
+    const totalMentees = menteeIds.length;
+    const activeCohorts = new Set(groupRows.filter(group => { const cohort = Array.isArray(group.cohorts) ? group.cohorts[0] : group.cohorts; return cohort?.status === "active"; }).map(group => group.cohort_id)).size;
+
+    container.innerHTML = `
+      <div class="mentor-overview">
+        <article class="mentor-metric"><span>My groups</span><strong>${groupRows.length}</strong></article>
+        <article class="mentor-metric"><span>Assigned mentees</span><strong>${totalMentees}</strong></article>
+        <article class="mentor-metric"><span>Active cohorts</span><strong>${activeCohorts}</strong></article>
+        <article class="mentor-metric"><span>Lessons published</span><strong>${lessons.length}</strong></article>
+      </div>
+      <div class="mentor-section-grid">
+        <section class="mentor-section-card">
+          <h3>My mentor groups</h3>
+          ${groupRows.length ? groupRows.map(group => {
+            const cohort = Array.isArray(group.cohorts) ? group.cohorts[0] : group.cohorts;
+            const count = members.filter(member => member.group_id === group.id).length;
+            return `<div class="mentor-group-row"><div><strong>${escapeHTML(group.name)}</strong><small>${escapeHTML(cohort?.name || "Cohort not available")} · ${count} mentee${count === 1 ? "" : "s"}</small></div><span class="badge">${escapeHTML(cohort?.status || "Assigned")}</span></div>`;
+          }).join("") : '<p class="mentor-empty">No mentor groups have been assigned to you yet.</p>'}
+        </section>
+        <section class="mentor-section-card">
+          <h3>Upcoming live sessions</h3>
+          ${sessions.length ? sessions.map(session => `<div class="mentor-session-row"><div><strong>${escapeHTML(session.title || "Live learning session")}</strong><small>${escapeHTML(session.starts_at ? new Date(session.starts_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }) : "Date to be confirmed")}</small></div></div>`).join("") : '<p class="mentor-empty">No upcoming sessions are scheduled for your groups.</p>'}
+        </section>
+        <section class="mentor-section-card">
+          <h3>My mentees</h3>
+          ${people.length ? people.map(person => {
+            const assignedGroups = groupRows.filter(group => members.some(member => member.group_id === group.id && member.mentee_id === person.id));
+            return `<div class="mentor-mentee-row"><div><strong>${escapeHTML(person.full_name || "Academy mentee")}</strong><small>${escapeHTML(assignedGroups.map(group => group.name).join(", "))}</small></div></div>`;
+          }).join("") : '<p class="mentor-empty">Mentees assigned to your groups will appear here.</p>'}
+        </section>
+        <section class="mentor-section-card">
+          <h3>Mentor workspace</h3>
+          <p class="muted">Manage group-specific lessons, resources and live sessions in your learning workspace. Content you publish to your group is only visible to that group.</p>
+          <button type="button" data-mentor-open-learning>Open learning workspace</button>
+        </section>
+      </div>`;
+    container.querySelector("[data-mentor-open-learning]")?.addEventListener("click", () => {
+      document.querySelector('[data-learner-view="mentor-learning"]')?.click();
+    });
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
   }
 
   async function loadMenteeCohorts(user) {
@@ -271,17 +322,28 @@ function showLogin() {
       return;
     }
 
+    document.getElementById("admin-menu-links").classList.toggle("hidden", role !== "administrator");
+    const learnerLinks = document.getElementById("learner-menu-links");
+    learnerLinks.classList.toggle("hidden", role === "administrator");
+    learnerLinks.innerHTML = role === "mentor" || role === "mentee"
+      ? '<a href="#' + (role === "mentor" ? 'mentor-panel' : 'mentee-panel') + '">Your workspace</a>'
+      : '';
+    document.getElementById("admin-panel").classList.toggle("hidden", role !== "administrator");
     window.dispatchEvent(
       new CustomEvent("gk:portal-ready", { detail: { role, user } })
     );
 
+    activeProfile = profile;
+    document.getElementById("profile-name").textContent = profile.full_name || "Portal user";
+    document.getElementById("profile-email").textContent = user.email || "";
+    document.getElementById("profile-phone").value = user.user_metadata?.phone_number || "";
     const displayName = profile.full_name || user.email || "Portal user";
 
     document.getElementById("welcome-title").textContent =
       `Welcome, ${displayName}`;
 
     document.getElementById("user-summary").textContent =
-      `${user.email || ""} · ${role.charAt(0).toUpperCase() + role.slice(1)}`;
+      role.charAt(0).toUpperCase() + role.slice(1);
 
     document.getElementById("admin-panel").classList.add("hidden");
     document.getElementById("mentor-panel").classList.add("hidden");
@@ -371,6 +433,54 @@ function showLogin() {
     setMessage(loginMessage, "You have signed out.");
   });
 
+  document.getElementById("menu-toggle").addEventListener("click", () => {
+    const menu = document.getElementById("main-menu");
+    const open = menu.classList.toggle("hidden") === false;
+    document.getElementById("menu-toggle").setAttribute("aria-expanded", String(open));
+  });
+  document.getElementById("main-menu").addEventListener("click", event => {
+    if (event.target.closest("button, a")) {
+      document.getElementById("main-menu").classList.add("hidden");
+      document.getElementById("menu-toggle").setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("click", event => {
+    const button = event.target.closest("[data-learner-view]");
+    if (!button) return;
+    const view = button.dataset.learnerView;
+    const prefix = view.startsWith("mentor-") ? "mentor" : "mentee";
+    const dashboard = document.getElementById(prefix + "-dashboard");
+    const learning = document.getElementById(prefix + "-learning");
+    if (!dashboard || !learning) return;
+    const showLearning = view.endsWith("-learning");
+    dashboard.classList.toggle("hidden", showLearning);
+    learning.classList.toggle("hidden", !showLearning);
+    document.querySelectorAll("#" + prefix + "-panel [data-learner-view]").forEach(item => item.classList.toggle("active", item === button));
+  });
+
+  document.getElementById("profile-toggle").addEventListener("click", () => {
+    const panel = document.getElementById("profile-panel");
+    const open = panel.classList.toggle("hidden") === false;
+    document.getElementById("profile-toggle").setAttribute("aria-expanded", String(open));
+  });
+  document.getElementById("profile-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const phone_number = document.getElementById("profile-phone").value.trim();
+    const status = document.getElementById("profile-message");
+    const { error } = await db.auth.updateUser({ data: { phone_number } });
+    setMessage(status, error ? error.message : "Profile updated.");
+  });
+  document.getElementById("profile-password-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const password = document.getElementById("profile-new-password").value;
+    const confirmPassword = document.getElementById("profile-confirm-password").value;
+    const status = document.getElementById("profile-message");
+    if (password.length < 10 || password.length > 128) return setMessage(status, "Use a password between 10 and 128 characters.", true);
+    if (password !== confirmPassword) return setMessage(status, "The passwords do not match.", true);
+    const { error } = await db.auth.updateUser({ password });
+    if (error) return setMessage(status, error.message, true);
+    event.target.reset(); setMessage(status, "Password updated successfully.");
+  });
   loginForm.addEventListener("submit", async event => {
     event.preventDefault();
 

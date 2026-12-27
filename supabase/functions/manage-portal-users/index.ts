@@ -67,11 +67,19 @@ async function countCreatedRecords(
 ) {
   const { count, error } = await db
     .from(table)
-    .select("id", { count: "exact", head: true })
-    .eq(column, userId);
+    .select("id", { count: "exact" })
+    .eq(column, userId)
+    .limit(1);
 
-  if (error) throw error;
-  return count ?? 0;
+  // A HEAD request can hide the actual PostgREST error body.
+  if (error) {
+    console.error("Deletion dependency check failed:", table, column, error);
+    throw new Error(`Could not inspect ${table}.${column}: ${error.message} (code: ${error.code || "unknown"})`);
+  }
+  if (typeof count !== "number") {
+    throw new Error(`Could not confirm the dependency count for ${table}.${column}.`);
+  }
+  return count;
 }
 
 Deno.serve(async (req) => {
@@ -545,6 +553,39 @@ if (profileInsertError || !updatedProfile) {
       return response({ success: true, message: "Mentor assignment removed." }, 200, origin);
     }
 
+    // Atomically enrol a mentee and assign (or clear) their group in that cohort.
+    // This runs only after the active administrator check above.
+    if (operation === "assign_mentee_group") {
+      const { user_id: menteeId, cohort_id: cohortId, group_id: groupId } = body;
+      if (!validUuid(menteeId) || !validUuid(cohortId) ||
+          !(groupId === null || validUuid(groupId))) {
+        return response({ error: "Select a valid mentee, cohort and group (or No group)." }, 400, origin);
+      }
+
+      const { error } = await db.rpc("portal_save_mentee_assignment", {
+        p_admin_id: caller.id,
+        p_mentee_id: menteeId,
+        p_cohort_id: cohortId,
+        p_group_id: groupId,
+      });
+
+      if (error) {
+        console.error("assign_mentee_group failed:", error);
+        return response({
+          error: "Could not save the mentee assignment.",
+          details: error.message,
+          code: error.code,
+        }, error.code === "42501" ? 403 : error.code === "22023" ? 400 : 500, origin);
+      }
+
+      return response({
+        success: true,
+        message: groupId ? "Mentee enrolled and assigned to group." : "Mentee enrolled; no group assigned in this cohort.",
+        cohort_id: cohortId,
+        group_id: groupId,
+      }, 200, origin);
+    }
+
     // Enrol a mentee in a cohort.
     if (operation === "enrol_mentee") {
       const { user_id: menteeId, cohort_id: cohortId } = body;
@@ -581,15 +622,24 @@ if (profileInsertError || !updatedProfile) {
         return response({ error: "Cohort not found." }, 404, origin);
       }
 
-      const { error } = await db
-        .from("memberships")
-        .upsert(
-          { mentee_id: menteeId, cohort_id: cohortId, status: "active" },
-          { onConflict: "cohort_id,mentee_id" },
-        );
+      const { data: existing, error: lookupError } = await db
+        .from("memberships").select("id,status")
+        .eq("mentee_id", menteeId).eq("cohort_id", cohortId).maybeSingle();
 
-      if (error) throw error;
-
+      if (lookupError) {
+        console.error("enrol_mentee lookup failed:", lookupError);
+        return response({ error: "Could not check the existing enrolment.", details: lookupError.message, code: lookupError.code }, 500, origin);
+      }
+      if (existing?.status === "active") {
+        return response({ success: true, message: "Mentee is already enrolled in this cohort." }, 200, origin);
+      }
+      const write = existing
+        ? await db.from("memberships").update({ status: "active" }).eq("id", existing.id)
+        : await db.from("memberships").insert({ mentee_id: menteeId, cohort_id: cohortId, status: "active" });
+      if (write.error) {
+        console.error("enrol_mentee write failed:", write.error);
+        return response({ error: "Could not save the mentee enrolment.", details: write.error.message, code: write.error.code }, 500, origin);
+      }
       return response({ success: true, message: "Mentee enrolled." }, 200, origin);
     }
 
@@ -632,7 +682,11 @@ if (profileInsertError || !updatedProfile) {
         .eq("id", userId)
         .maybeSingle();
 
-      if (targetError || !target) {
+      if (targetError) {
+        console.error("Deletion target lookup failed:", targetError);
+        return response({ error: "Could not inspect the account.", details: targetError.message, code: targetError.code }, 500, origin);
+      }
+      if (!target) {
         return response({ error: "User not found." }, 404, origin);
       }
 
@@ -647,6 +701,13 @@ if (profileInsertError || !updatedProfile) {
       const dependencies = {
         memberships: await countCreatedRecords(db, "memberships", "mentee_id", userId),
         mentor_assignments: await countCreatedRecords(db, "mentor_assignments", "mentor_id", userId),
+        group_memberships: await countCreatedRecords(db, "mentor_group_memberships", "mentee_id", userId),
+        groups_led: await countCreatedRecords(db, "mentor_groups", "lead_mentor_id", userId),
+        groups_created: await countCreatedRecords(db, "mentor_groups", "created_by", userId),
+        group_assignments_created: await countCreatedRecords(db, "mentor_group_memberships", "assigned_by", userId),
+        chat_messages_sent: await countCreatedRecords(db, "chat_messages", "sender_id", userId),
+        chat_rooms_as_mentee: await countCreatedRecords(db, "chat_rooms", "mentee_id", userId),
+        chat_rooms_as_mentor: await countCreatedRecords(db, "chat_rooms", "mentor_id", userId),
         lessons_created: await countCreatedRecords(db, "lessons", "created_by", userId),
         lessons_updated: await countCreatedRecords(db, "lessons", "updated_by", userId),
         resources_created: await countCreatedRecords(db, "learning_resources", "created_by", userId),
@@ -655,6 +716,9 @@ if (profileInsertError || !updatedProfile) {
       };
 
       const contentDependencies =
+        dependencies.groups_led +
+        dependencies.groups_created +
+        dependencies.group_assignments_created +
         dependencies.lessons_created +
         dependencies.lessons_updated +
         dependencies.resources_created +
@@ -669,8 +733,8 @@ if (profileInsertError || !updatedProfile) {
             dependencies,
             can_delete: contentDependencies === 0,
             note: contentDependencies > 0
-              ? "Reassign or preserve authored learning records before deletion."
-              : "Deletion will also remove this user's memberships and mentor assignments.",
+              ? "Reassign or preserve group responsibilities and authored learning records before deletion."
+              : "Deletion will remove this user's memberships, mentor assignments, group memberships and chat data under existing foreign-key rules. Private conversations may also be deleted.",
           },
           200,
           origin,
@@ -688,7 +752,7 @@ if (profileInsertError || !updatedProfile) {
       if (contentDependencies > 0) {
         return response(
           {
-            error: "Deletion blocked because this account is referenced by learning records.",
+            error: "Deletion blocked because this account is referenced by group or learning records.",
             dependencies,
           },
           409,

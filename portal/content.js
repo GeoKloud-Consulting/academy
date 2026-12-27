@@ -11,6 +11,11 @@
   let sessions = [];
   let recordings = [];
   let editingLessonId = null;
+  let previewActive = false;
+  let realRole = null;
+  let realUser = null;
+  let groups = [];
+  let activeGroupId = "";
 
   const $ = id => document.getElementById(id);
 
@@ -32,7 +37,7 @@
   }
 
   function isManager() {
-    return role === "administrator" || role === "mentor";
+    return !previewActive && (role === "administrator" || (role === "mentor" && Boolean(activeGroupId)));
   }
 
   function getRoot() {
@@ -40,11 +45,13 @@
   }
 
   function renderWorkspace() {
-    const panel = role === "administrator"
-      ? $("admin-view-learning")
-      : role === "mentor"
-        ? $("mentor-panel")
-        : $("mentee-panel");
+    const panel = previewActive
+      ? $("admin-preview-workspace")
+      : role === "administrator"
+        ? $("admin-view-learning")
+        : role === "mentor"
+          ? $("mentor-learning")
+          : $("mentee-learning");
 
     if (!panel) return;
 
@@ -57,6 +64,8 @@
       panel.appendChild(root);
     }
 
+    if (root.parentElement !== panel) panel.appendChild(root);
+
     root.innerHTML = `
       <div class="content-heading">
         <div>
@@ -67,6 +76,7 @@
         </div>
       </div>
 
+      ${groups.length ? `<div class="content-cohort-selector"><label for="content-group">Group</label><select id="content-group"><option value="">Select group</option>${role === "administrator" && !previewActive ? `<option value="shared">Shared cohort-wide content</option>` : ""}${groups.map(g => `<option value="${escapeHTML(g.id)}">${escapeHTML(g.name)}</option>`).join("")}</select></div>` : ""}
       <div class="content-cohort-selector">
         <label for="content-cohort">Select cohort</label>
         <select id="content-cohort">
@@ -87,8 +97,15 @@
       </div>
     `;
 
+    $("content-group")?.addEventListener("change", async event => {
+      activeGroupId = event.target.value === "shared" ? "" : event.target.value;
+      if (activeCohortId) await loadCohortContent();
+    });
+
+    if ($("content-group") && activeGroupId) $("content-group").value = activeGroupId;
     $("content-cohort").addEventListener("change", async event => {
       activeCohortId = event.target.value;
+      if (activeGroupId && !groups.some(g => g.id === activeGroupId && g.cohort_id === activeCohortId)) activeGroupId = groups.filter(g => g.cohort_id === activeCohortId).length === 1 ? groups.find(g => g.cohort_id === activeCohortId).id : "";
       editingLessonId = null;
 
       if (activeCohortId) {
@@ -99,6 +116,9 @@
       }
     });
 
+    if (groups.length === 1) activeGroupId = groups[0].id;
+    if ($("content-group") && activeGroupId) $("content-group").value = activeGroupId;
+    if (previewActive && cohorts.length === 1) { $("content-cohort").value = cohorts[0].id; activeCohortId = cohorts[0].id; }
     if (cohorts.length === 1) {
       $("content-cohort").value = cohorts[0].id;
       activeCohortId = cohorts[0].id;
@@ -107,6 +127,24 @@
   }
 
   async function loadCohorts() {
+    if (previewActive) {
+      const [cohortResult, groupResult] = await Promise.all([
+        db.from("cohorts").select("id,name,status,programmes(name)")
+          .eq("id", window.GK_PREVIEW_CONTEXT.cohortId).single(),
+        db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id")
+          .eq("id", window.GK_PREVIEW_CONTEXT.groupId).single()
+      ]);
+      if (cohortResult.error) throw cohortResult.error;
+      if (groupResult.error) throw groupResult.error;
+      if (groupResult.data.cohort_id !== cohortResult.data.id) {
+        throw new Error("The selected preview group does not belong to the selected cohort.");
+      }
+      cohorts = [cohortResult.data];
+      groups = [groupResult.data];
+      activeGroupId = groupResult.data.id;
+      renderWorkspace();
+      return;
+    }
     let result;
 
     if (role === "administrator") {
@@ -117,9 +155,9 @@
         .order("created_at", { ascending: false });
     } else if (role === "mentor") {
       result = await db
-        .from("mentor_assignments")
-        .select("cohorts(id,name,status,programmes(name))")
-        .eq("mentor_id", user.id);
+        .from("mentor_groups")
+        .select("id,cohort_id,name,lead_mentor_id,cohorts(id,name,status,programmes(name))")
+        .eq("lead_mentor_id", user.id);
     } else {
       result = await db
         .from("memberships")
@@ -132,10 +170,25 @@
 
     if (role === "administrator") {
       cohorts = result.data || [];
+      const groupResult = await db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id").in("cohort_id", cohorts.map(c => c.id));
+      if (groupResult.error) throw groupResult.error;
+      groups = groupResult.data || [];
+    } else if (role === "mentor") {
+      const rows = result.data || [];
+      groups = rows.map(g => ({id:g.id,cohort_id:g.cohort_id,name:g.name,lead_mentor_id:g.lead_mentor_id}));
+      cohorts = rows.map(row => Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts).filter(Boolean)
+        .filter((cohort,index,self)=>self.findIndex(x=>x.id===cohort.id)===index);
+      if (groups.length === 1) activeGroupId = groups[0].id;
     } else {
-      cohorts = (result.data || [])
-        .map(row => row.cohorts)
-        .filter(Boolean);
+      cohorts = (result.data || []).map(row => Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts).filter(Boolean);
+      const cohortIds = cohorts.map(c => c.id);
+      const groupResult = await db.from("mentor_group_memberships")
+        .select("group_id,cohort_id,mentor_groups(id,name,lead_mentor_id)")
+        .eq("mentee_id", user.id);
+      if (groupResult.error) throw groupResult.error;
+      groups = (groupResult.data || []).map(x => Array.isArray(x.mentor_groups) ? x.mentor_groups[0] : x.mentor_groups).filter(Boolean)
+        .filter(g => cohortIds.includes(g.cohort_id));
+      if (groups.length === 1) activeGroupId = groups[0].id;
     }
 
     renderWorkspace();
@@ -154,16 +207,19 @@
           db.from("lessons")
             .select("*")
             .eq("cohort_id", activeCohortId)
+            .or(activeGroupId ? `group_id.is.null,group_id.eq.${activeGroupId}` : "group_id.is.null")
             .order("sort_order", { ascending: true }),
 
           db.from("learning_resources")
             .select("*")
             .eq("cohort_id", activeCohortId)
+            .or(activeGroupId ? `group_id.is.null,group_id.eq.${activeGroupId}` : "group_id.is.null")
             .order("created_at", { ascending: false }),
 
           db.from("live_sessions")
             .select("*")
             .eq("cohort_id", activeCohortId)
+            .or(activeGroupId ? `group_id.is.null,group_id.eq.${activeGroupId}` : "group_id.is.null")
             .order("starts_at", { ascending: true })
         ]);
 
@@ -203,12 +259,18 @@
     const manager = isManager();
 
     container.innerHTML = `
+      ${role === "mentor" && !previewActive && !activeGroupId ? '<p class="panel-note">Select one of your mentor groups above to publish or manage group-specific learning content.</p>' : ""}
       ${manager ? renderLessonForm() : ""}
       <section class="content-section">
         <h3>Lessons</h3>
         <div class="content-record-list">
           ${lessons.length
-            ? lessons.map(renderLesson).join("")
+            ? [...new Set(lessons.map(l => Number(l.week_number || 1)))].sort((a,b) => a-b).map(week => `
+                <section class="lesson-week">
+                  <h4>Week ${week}</h4>
+                  ${lessons.filter(l => Number(l.week_number || 1) === week).map(renderLesson).join("")}
+                </section>
+              `).join("")
             : '<p class="empty-state">No lessons are available yet.</p>'}
         </div>
       </section>
@@ -249,22 +311,19 @@
           <input id="lesson-title" required maxlength="200"
             value="${escapeHTML(lesson?.title || "")}">
 
-          <label for="lesson-description">Description</label>
-          <textarea id="lesson-description" rows="2">${escapeHTML(
-            lesson?.description || ""
-          )}</textarea>
-
           <label for="lesson-content">Lesson content / instructions</label>
           <textarea id="lesson-content" rows="6">${escapeHTML(
             lesson?.content || ""
           )}</textarea>
 
+          <label for="lesson-week">Week number</label>
+          <input id="lesson-week" type="number" min="1" max="104" required
+            value="${escapeHTML(lesson?.week_number ?? 1)}">
+
+          <label for="lesson-task">Task for the week</label>
+          <textarea id="lesson-task" rows="4">${escapeHTML(lesson?.weekly_task || "")}</textarea>
+
           <div class="form-grid">
-            <div>
-              <label for="lesson-order">Display order</label>
-              <input id="lesson-order" type="number" min="0"
-                value="${escapeHTML(lesson?.sort_order ?? 0)}">
-            </div>
             <div>
               <label for="lesson-status">Publication status</label>
               <select id="lesson-status">
@@ -300,8 +359,9 @@
               data-edit-lesson="${escapeHTML(lesson.id)}">Edit</button>
           ` : ""}
         </div>
-        ${lesson.description ? `<p>${escapeHTML(lesson.description)}</p>` : ""}
+        <p class="content-status">Week ${escapeHTML(lesson.week_number ?? 1)}</p>
         <div class="lesson-body">${escapeHTML(lesson.content || "")}</div>
+        ${lesson.weekly_task ? `<div class="panel-note"><strong>Task for the week</strong><p>${escapeHTML(lesson.weekly_task)}</p></div>` : ""}
       </article>
     `;
   }
@@ -318,18 +378,12 @@
           <label for="resource-description">Description</label>
           <textarea id="resource-description" rows="2"></textarea>
 
-          <label for="resource-lesson">Attach to lesson (optional)</label>
-          <select id="resource-lesson">
-            <option value="">General cohort resource</option>
+          <label for="resource-lesson">Lesson</label>
+          <select id="resource-lesson" required>
+            <option value="">Select lesson</option>
             ${lessons.map(l => `
               <option value="${escapeHTML(l.id)}">${escapeHTML(l.title)}</option>
             `).join("")}
-          </select>
-
-          <label for="resource-type">Resource type</label>
-          <select id="resource-type">
-            <option value="link">External links</option>
-            <option value="file">Upload a file</option>
           </select>
 
           <div id="resource-link-field">
@@ -339,9 +393,9 @@
             <small>You can add up to five links to this resource.</small>
           </div>
 
-          <div id="resource-file-field" class="hidden">
-            <label for="resource-file">Select file</label>
-            <input id="resource-file" type="file">
+          <div id="resource-file-field">
+            <label for="resource-file">PDF file (optional)</label>
+            <input id="resource-file" type="file" accept="application/pdf,.pdf">
           </div>
 
           <button type="submit">Add resource</button>
@@ -358,27 +412,25 @@
     return `
       <article class="content-record">
         <h4>${escapeHTML(resource.title)}</h4>
+        <p class="content-status">Lesson: ${escapeHTML(lessons.find(l => l.id === resource.lesson_id)?.title || "Lesson")}</p>
         ${resource.description ? `<p>${escapeHTML(resource.description)}</p>` : ""}
 
-        ${resource.resource_type === "file" ? `
+        ${resource.storage_path ? `
           <button type="button" class="button-secondary"
-            data-open-resource="${escapeHTML(resource.id)}">
-            Download file
-          </button>
-        ` : `
-          <div class="resource-links">
-            ${resourceLinks.map((url, index) => {
-              const safeUrl = String(url || "").trim();
-              if (!safeUrl.startsWith("https://")) return "";
-              return `
-                <a href="${escapeHTML(safeUrl)}"
-                  target="_blank" rel="noopener noreferrer">
-                  <span>Open link ${index + 1}</span>
-                </a>
-              `;
-            }).join("")}
-          </div>
-        `}
+            data-open-resource="${escapeHTML(resource.id)}">Download PDF</button>
+        ` : ""}
+        <div class="resource-links">
+          ${resourceLinks.map((url, index) => {
+            const safeUrl = String(url || "").trim();
+            if (!safeUrl.startsWith("https://")) return "";
+            return `
+              <a href="${escapeHTML(safeUrl)}"
+                target="_blank" rel="noopener noreferrer">
+                <span>Open link ${index + 1}</span>
+              </a>
+            `;
+          }).join("")}
+        </div>
       </article>
     `;
   }
@@ -389,11 +441,9 @@
         <h3>Schedule a live session</h3>
 
         <form id="session-form" class="content-form">
+          <p class="muted">All session times use Africa/Lagos (WAT, UTC+1).</p>
           <label for="session-title">Session title</label>
           <input id="session-title" required maxlength="200">
-
-          <label for="session-description">Description</label>
-          <textarea id="session-description" rows="2"></textarea>
 
           <div class="form-grid">
             <div>
@@ -413,8 +463,8 @@
             <option value="Other">Other</option>
           </select>
 
-          <div id="session-password-field" class="hidden">
-            <label for="session-password">Zoom meeting passcode (optional)</label>
+          <div id="session-password-field">
+            <label for="session-password">Meeting password (optional)</label>
             <input id="session-password" type="text" autocomplete="off">
           </div>
 
@@ -435,12 +485,11 @@
     return `
       <article class="content-record">
         <h4>${escapeHTML(session.title)}</h4>
-        ${session.description ? `<p>${escapeHTML(session.description)}</p>` : ""}
-        <p><strong>Starts:</strong> ${escapeHTML(
-          new Date(session.starts_at).toLocaleString()
+        <p><strong>Starts (Africa/Lagos):</strong> ${escapeHTML(
+          new Date(session.starts_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })
         )}</p>
-        <p><strong>Ends:</strong> ${escapeHTML(
-          new Date(session.ends_at).toLocaleString()
+        <p><strong>Ends (Africa/Lagos):</strong> ${escapeHTML(
+          new Date(session.ends_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })
         )}</p>
         <p><strong>Status:</strong> ${escapeHTML(session.status)}</p>
 
@@ -546,15 +595,7 @@
       $("resource-form").addEventListener("submit", saveResource);
     }
 
-    const sessionPlatform = $("session-platform");
-    if (sessionPlatform) {
-      sessionPlatform.addEventListener("change", () => {
-        $("session-password-field")?.classList.toggle(
-          "hidden", sessionPlatform.value !== "Zoom"
-        );
-      });
-    }
-
+    $("session-form")?.addEventListener("submit", saveSession);
     $("session-form")?.addEventListener("submit", saveSession);
 
     document.querySelectorAll(".recording-form").forEach(form => {
@@ -591,10 +632,12 @@
     const payload = {
       cohort_id: activeCohortId,
       title: $("lesson-title").value.trim(),
-      description: $("lesson-description").value.trim() || null,
+
       content: $("lesson-content").value.trim() || null,
-      sort_order: Number($("lesson-order").value || 0),
+      week_number: Number($("lesson-week").value),
+      weekly_task: $("lesson-task").value.trim() || null,
       status: $("lesson-status").value,
+      group_id: activeGroupId || null,
       updated_by: user.id
     };
 
@@ -633,7 +676,7 @@
     if (!file) throw new Error("Please select a file.");
 
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = `${activeCohortId}/${crypto.randomUUID()}-${safeName}`;
+    const path = `${activeCohortId}/${activeGroupId ? `groups/${activeGroupId}/` : ""}${crypto.randomUUID()}-${safeName}`;
 
     const { error } = await db.storage
       .from("learning-content")
@@ -647,7 +690,6 @@
   async function saveResource(event) {
     event.preventDefault();
 
-    const type = $("resource-type").value;
     const file = $("resource-file").files[0];
     const rawUrls = $("resource-urls")?.value || "";
 
@@ -656,27 +698,21 @@
       let externalUrl = null;
       let links = [];
 
-      if (type === "file") {
-        if (!file) throw new Error("Select a file to upload.");
-        storagePath = await uploadFile(file);
-      } else {
-        links = rawUrls.split(/\r?\n/)
-          .map(url => url.trim())
-          .filter(Boolean);
-
-        if (!links.length) throw new Error("Enter at least one resource URL.");
-        if (links.length > 5) throw new Error("A resource can contain a maximum of five links.");
-
-        links.forEach(validateHttpsUrl);
-        externalUrl = links[0];
-      }
+      links = rawUrls.split(/\r?\n/).map(url => url.trim()).filter(Boolean);
+      if (!file && !links.length) throw new Error("Upload a PDF, add at least one link, or provide both.");
+      if (file && file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) throw new Error("Only PDF files are accepted for learning resources.");
+      if (links.length > 5) throw new Error("A resource can contain a maximum of five links.");
+      links.forEach(validateHttpsUrl);
+      if (file) storagePath = await uploadFile(file);
+      externalUrl = links[0] || null;
 
       const payload = {
         cohort_id: activeCohortId,
-        lesson_id: $("resource-lesson").value || null,
+        group_id: activeGroupId || null,
+        lesson_id: $("resource-lesson").value,
         title: $("resource-title").value.trim(),
         description: $("resource-description").value.trim() || null,
-        resource_type: type,
+        resource_type: storagePath ? "file" : "link",
         storage_path: storagePath,
         external_url: externalUrl,
         links,
@@ -699,8 +735,8 @@
   async function saveSession(event) {
     event.preventDefault();
 
-    const start = new Date($("session-start").value);
-    const end = new Date($("session-end").value);
+    const start = new Date($("session-start").value + ":00+01:00");
+    const end = new Date($("session-end").value + ":00+01:00");
     const url = $("session-url").value.trim();
     const platform = $("session-platform").value;
 
@@ -714,20 +750,39 @@
 
       const payload = {
         cohort_id: activeCohortId,
+        group_id: activeGroupId || null,
         title: $("session-title").value.trim(),
-        description: $("session-description").value.trim() || null,
+
         starts_at: start.toISOString(),
         ends_at: end.toISOString(),
         meeting_platform: platform,
         meeting_url: url,
-        meeting_password: platform === "Zoom"
-          ? ($("session-password").value.trim() || null)
-          : null,
+        meeting_password: $("session-password").value.trim() || null,
         status: "scheduled",
         created_by: user.id
       };
 
       if (!payload.title) throw new Error("Enter a session title.");
+
+      // Prevent overlapping scheduled sessions within the same mentor group.
+      // Different groups may run sessions concurrently; cohort-wide sessions
+      // are checked only against other cohort-wide sessions.
+      let conflictsQuery = db.from("live_sessions")
+        .select("id,title,starts_at,ends_at")
+        .eq("cohort_id", payload.cohort_id)
+        .eq("status", "scheduled")
+        .lt("starts_at", payload.ends_at)
+        .gt("ends_at", payload.starts_at);
+
+      conflictsQuery = payload.group_id
+        ? conflictsQuery.eq("group_id", payload.group_id)
+        : conflictsQuery.is("group_id", null);
+
+      const { data: conflicts, error: conflictError } = await conflictsQuery;
+      if (conflictError) throw conflictError;
+      if (conflicts?.length) {
+        throw new Error("This group already has a scheduled session during that time. Choose another time.");
+      }
 
       const { error } = await db.from("live_sessions").insert(payload);
       if (error) throw error;
@@ -735,7 +790,7 @@
       await loadCohortContent();
       setMessage("Live session scheduled.");
     } catch (error) {
-      setMessage("Session could not be saved: " + error.message, true);
+      setMessage("Session could not be scheduled: " + error.message, true);
     }
   }
 
@@ -807,12 +862,13 @@
       if (!record) throw new Error("Record not found.");
 
       const isFile = table === "learning_resources"
-        ? record.resource_type === "file"
+        ? Boolean(record.storage_path)
         : record.recording_type === "file";
 
       if (!isFile) {
-        validateHttpsUrl(record.external_url);
-        window.open(record.external_url, "_blank", "noopener,noreferrer");
+        const target = record.external_url || (Array.isArray(record.links) ? record.links[0] : null);
+        validateHttpsUrl(target);
+        window.open(target, "_blank", "noopener,noreferrer");
         return;
       }
 
@@ -830,12 +886,38 @@
     }
   }
 
+  window.addEventListener("gk:admin-preview-change", async event => {
+    const detail = event.detail || {};
+    if (!detail.active) {
+      previewActive = false;
+      role = realRole;
+      user = realUser;
+      groups = [];
+      cohorts = [];
+      activeCohortId = "";
+      activeGroupId = "";
+      const host = $("admin-preview-workspace");
+      if (host) host.replaceChildren();
+      try { await loadCohorts(); }
+      catch (error) { const el = $("dashboard-message"); if (el) { el.textContent = "Could not restore the administrator learning workspace: " + error.message; el.classList.add("error"); } }
+      return;
+    }
+    previewActive = true;
+    role = detail.role;
+    user = detail.user;
+    window.GK_PREVIEW_CONTEXT = { ...detail, cohortName: detail.cohortName };
+    db = window.GK_PORTAL_DB;
+    try { await loadCohorts(); } catch (error) { const el = $("preview-message"); if (el) el.textContent = "Preview could not load: " + error.message; }
+  });
+
   window.addEventListener("gk:portal-ready", async event => {
     if (window.GK_CONTENT_INITIALISED) return;
 
     db = window.GK_PORTAL_DB;
     role = event.detail?.role;
     user = event.detail?.user;
+    realRole = role;
+    realUser = user;
 
     if (!db || !user ||
         !["administrator", "mentor", "mentee"].includes(role)) return;
