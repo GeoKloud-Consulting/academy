@@ -11,20 +11,26 @@ async function loadOptions(){
  const host=$("chat-room-options");host.innerHTML="Loading conversations...";
  const opts=[];
  if(role==="mentee"){
-  const [memberships,groups]=await Promise.all([
-   db.from("memberships").select("cohort_id,cohorts(name)").eq("mentee_id",user.id).eq("status","active"),
-   db.from("mentor_group_memberships").select("group_id,cohort_id,mentor_groups(name,lead_mentor_id)").eq("mentee_id",user.id)
+  const [memberships,groupLinks]=await Promise.all([
+   db.from("memberships").select("cohort_id").eq("mentee_id",user.id).eq("status","active"),
+   db.from("mentor_group_memberships").select("group_id,cohort_id").eq("mentee_id",user.id)
   ]);
-  if(memberships.error)throw memberships.error;if(groups.error)throw groups.error;
+  if(memberships.error)throw memberships.error;if(groupLinks.error)throw groupLinks.error;
+  const cohortIds=[...new Set((memberships.data||[]).map(x=>x.cohort_id))];
+  const cohortRows=cohortIds.length?await db.from("cohorts").select("id,name").in("id",cohortIds):{data:[],error:null};
+  if(cohortRows.error)throw cohortRows.error;
   for(const row of memberships.data||[]){
-   const c=Array.isArray(row.cohorts)?row.cohorts[0]:row.cohorts;
+   const c=(cohortRows.data||[]).find(x=>x.id===row.cohort_id);
    opts.push(option("Cohort · "+(c?.name||"Cohort"),"cohort",{p_cohort_id:row.cohort_id}));
   }
-  const leadIds=[...new Set((groups.data||[]).map(row=>Array.isArray(row.mentor_groups)?row.mentor_groups[0]?.lead_mentor_id:row.mentor_groups?.lead_mentor_id).filter(Boolean))];
+  const groupIds=[...new Set((groupLinks.data||[]).map(x=>x.group_id))];
+  const groupRows=groupIds.length?await db.from("mentor_groups").select("id,name,lead_mentor_id").in("id",groupIds):{data:[],error:null};
+  if(groupRows.error)throw groupRows.error;
+  const leadIds=[...new Set((groupRows.data||[]).map(x=>x.lead_mentor_id).filter(Boolean))];
   const leads=leadIds.length?await db.from("profiles").select("id,full_name").in("id",leadIds):{data:[],error:null};
   if(leads.error)throw leads.error;
-  for(const row of groups.data||[]){
-   const g=Array.isArray(row.mentor_groups)?row.mentor_groups[0]:row.mentor_groups;
+  for(const row of groupLinks.data||[]){
+   const g=(groupRows.data||[]).find(x=>x.id===row.group_id);
    if(!g)continue;
    opts.push(option("Group · "+g.name,"group",{p_group_id:row.group_id}));
    if(g.lead_mentor_id){const lead=(leads.data||[]).find(p=>p.id===g.lead_mentor_id);opts.push(option("My mentor · "+(lead?.full_name||"Private chat"),"mentor",{p_peer_id:g.lead_mentor_id,p_cohort_id:row.cohort_id}));}
@@ -34,7 +40,10 @@ async function loadOptions(){
   const {data,error}=await db.from("mentor_groups").select("id,name,cohort_id").eq("lead_mentor_id",user.id);
   if(error)throw error;
   for(const g of data||[])opts.push(option("Group · "+g.name,"group",{p_group_id:g.id}));
-  const {data:members,error:memberError}=await db.from("mentor_group_memberships").select("mentee_id,cohort_id").in("group_id",(data||[]).map(g=>g.id));
+  const mentorGroupIds=(data||[]).map(g=>g.id);
+  const {data:members,error:memberError}=mentorGroupIds.length
+   ? await db.from("mentor_group_memberships").select("mentee_id,cohort_id").in("group_id",mentorGroupIds)
+   : {data:[],error:null};
   if(memberError)throw memberError;
   const menteeIds=[...new Set((members||[]).map(m=>m.mentee_id))];
   const people=menteeIds.length?await db.from("profiles").select("id,full_name").in("id",menteeIds):{data:[],error:null};
