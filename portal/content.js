@@ -841,8 +841,9 @@
         : record.recording_type === "file";
 
       if (!isFile) {
-        validateHttpsUrl(record.external_url);
-        window.open(record.external_url, "_blank", "noopener,noreferrer");
+        const target = record.external_url || (Array.isArray(record.links) ? record.links[0] : null);
+        validateHttpsUrl(target);
+        window.open(target, "_blank", "noopener,noreferrer");
         return;
       }
 
