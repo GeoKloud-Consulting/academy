@@ -1,5 +1,6 @@
 -- GeoKloud Academy portal chat foundation.
--- Apply only after review and explicit approval; this file is not deployed by GitHub commits.
+-- Administrators can handle incoming mentee support requests, but do not receive
+-- a personal/support-chat option. Apply only after review and explicit approval.
 
 create table if not exists public.chat_rooms (
   id uuid primary key default gen_random_uuid(),
@@ -52,7 +53,9 @@ as $$
       and me.account_status = 'active'
       and me.must_change_password = false
       and (
-        me.role = 'administrator'
+        -- Admins can moderate group/cohort rooms and respond to incoming
+        -- mentee support requests, but cannot access private mentor chats.
+        (me.role = 'administrator' and r.room_type in ('group','cohort','admin_support'))
         or (
           r.room_type = 'group'
           and (
@@ -125,7 +128,7 @@ with check (
   and public.can_access_chat_room(room_id)
 );
 
--- Rooms are created through this validated RPC; clients cannot insert room rows directly.
+-- Rooms are created through the validated RPC; clients cannot insert room rows directly.
 revoke insert, update, delete on public.chat_rooms from anon, authenticated;
 grant select on public.chat_rooms to authenticated;
 grant select, insert on public.chat_messages to authenticated;
@@ -171,8 +174,9 @@ begin
           select 1 from public.mentor_group_memberships gm
           where gm.group_id = g.id and gm.mentee_id = v_uid
         )
+        or v_role = 'administrator'
       );
-    if v_cohort_id is null then raise exception 'You are not a member of this mentor group'; end if;
+    if v_cohort_id is null then raise exception 'You are not permitted to access this mentor group'; end if;
     insert into public.chat_rooms(room_type, cohort_id, group_id)
     values ('group', v_cohort_id, p_group_id)
     on conflict do nothing;
@@ -185,6 +189,7 @@ begin
         where m.cohort_id=p_cohort_id and m.mentee_id=v_uid and m.status='active'
       )
     ) then raise exception 'Cohort chat is available only to enrolled mentees and administrators'; end if;
+    if p_cohort_id is null then raise exception 'Select a cohort'; end if;
     insert into public.chat_rooms(room_type, cohort_id) values ('cohort',p_cohort_id)
     on conflict do nothing;
     select id into v_room_id from public.chat_rooms where room_type='cohort' and cohort_id=p_cohort_id;
@@ -216,12 +221,18 @@ begin
     if v_role = 'mentee' then
       v_mentee_id := v_uid;
     elsif v_role = 'administrator' and p_peer_id is not null then
+      -- Admins may open a mentee's incoming support request from the support
+      -- inbox; there is no administrator-owned support room.
       v_mentee_id := p_peer_id;
-      if not exists (select 1 from public.profiles p where p.id=v_mentee_id and p.role='mentee' and p.account_status='active') then
+      if not exists (
+        select 1 from public.profiles p
+        where p.id=v_mentee_id and p.role='mentee'
+          and p.account_status='active' and p.must_change_password=false
+      ) then
         raise exception 'Select an active mentee account';
       end if;
     else
-      raise exception 'Support chat is available to mentees and administrators';
+      raise exception 'Support conversations are opened by mentees or from the administrator support inbox';
     end if;
     insert into public.chat_rooms(room_type,mentee_id) values ('admin_support',v_mentee_id)
     on conflict do nothing;
