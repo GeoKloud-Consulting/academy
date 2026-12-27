@@ -104,6 +104,9 @@ $$;
 alter table public.chat_rooms enable row level security;
 alter table public.chat_messages enable row level security;
 
+revoke all on function public.can_access_chat_room(uuid) from public, anon;
+grant execute on function public.can_access_chat_room(uuid) to authenticated;
+
 drop policy if exists chat_rooms_select_access on public.chat_rooms;
 create policy chat_rooms_select_access on public.chat_rooms
 for select to authenticated
