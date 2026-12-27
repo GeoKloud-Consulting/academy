@@ -91,7 +91,6 @@ let mentorGroups = [];
               <tr>
                 <td>
                   <strong>${escapeHTML(p.name)}</strong>
-                  <small>${escapeHTML(p.description || "")}</small>
                 </td>
                 <td>${escapeHTML(p.status)}</td>
                 <td class="action-cell">
@@ -445,12 +444,14 @@ async function saveCohort(event) {
               <td>${escapeHTML(user.email)}</td>
               <td>${escapeHTML(user.role)}</td>
               <td class="user-assignment-cell">
+                ${user.role !== "administrator" ? `
                 <select class="user-assignment-cohort" data-user-id="${escapeHTML(user.id)}" aria-label="Assign cohort">
                   <option value="">Select cohort</option>
                   ${cohorts.filter(c => c.status !== "archived").map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join("")}
                 </select>
                 ${user.role === "mentee" ? `<select class="user-assignment-group" data-user-id="${escapeHTML(user.id)}" aria-label="Assign group" disabled><option value="">Select cohort first</option></select>` : ""}
                 <button type="button" class="button-secondary" data-user-assign="${escapeHTML(user.id)}">Assign</button>
+                ` : '<span class="muted">Not applicable</span>'}
               </td>
               <td>${escapeHTML(user.account_status)}</td>
               <td>${user.must_change_password ? "Change required" : "Set"}</td>
