@@ -50,8 +50,8 @@
       : role === "administrator"
         ? $("admin-view-learning")
         : role === "mentor"
-          ? $("mentor-panel")
-          : $("mentee-panel");
+          ? $("mentor-learning")
+          : $("mentee-learning");
 
     if (!panel) return;
 
