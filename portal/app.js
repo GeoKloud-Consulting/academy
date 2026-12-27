@@ -269,7 +269,11 @@ function showLogin() {
     }
 
     document.getElementById("admin-menu-links").classList.toggle("hidden", role !== "administrator");
-    document.getElementById("learner-menu-links").classList.toggle("hidden", role === "administrator");
+    const learnerLinks = document.getElementById("learner-menu-links");
+    learnerLinks.classList.toggle("hidden", role === "administrator");
+    learnerLinks.innerHTML = role === "mentor"
+      ? '<a href="#mentor-panel">My mentor workspace</a>'
+      : role === "mentee" ? '<a href="#mentee-panel">My learning</a>' : '';
     document.getElementById("admin-panel").classList.toggle("hidden", role !== "administrator");
     window.dispatchEvent(
       new CustomEvent("gk:portal-ready", { detail: { role, user } })
@@ -379,6 +383,12 @@ function showLogin() {
     const menu = document.getElementById("main-menu");
     const open = menu.classList.toggle("hidden") === false;
     document.getElementById("menu-toggle").setAttribute("aria-expanded", String(open));
+  });
+  document.getElementById("main-menu").addEventListener("click", event => {
+    if (event.target.closest("button, a")) {
+      document.getElementById("main-menu").classList.add("hidden");
+      document.getElementById("menu-toggle").setAttribute("aria-expanded", "false");
+    }
   });
   document.getElementById("profile-toggle").addEventListener("click", () => {
     const panel = document.getElementById("profile-panel");
