@@ -16,6 +16,7 @@
   <script src="/portal/content.js" defer></script>
   <script src="/portal/groups.js" defer></script>
   <script src="/portal/admin-preview.js" defer></script>
+  <script src="/portal/chat.js" defer></script>
 </head>
 <body>
   <main class="page-shell">
@@ -352,6 +353,7 @@
         <div id="mentee-cohorts" class="record-list"></div>
       </div>
       <footer class="footer">© <span id="year"></span> GeoKloud Academy</footer>
+      <div id="chat-widget" class="chat-widget hidden"><button id="chat-launcher" class="chat-launcher" type="button" aria-label="Open support and chat">Chat</button><section id="chat-panel" class="chat-panel hidden" aria-label="Portal chats"><header><strong>Academy chat</strong><button id="chat-close" class="button-secondary" type="button" aria-label="Close chat">×</button></header><div id="chat-room-options" class="chat-room-options"></div><div id="chat-room-title" class="chat-room-title">Select a conversation</div><div id="chat-messages" class="chat-messages" aria-live="polite"></div><form id="chat-compose" class="chat-compose"><textarea id="chat-message-input" rows="2" maxlength="5000" placeholder="Write a message..." required></textarea><button type="submit">Send</button></form><p id="chat-status" class="message" role="status" aria-live="polite"></p></section></div>
     </section>
   </main>
 </body>
