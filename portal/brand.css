@@ -434,3 +434,20 @@ a:focus-visible {
 #admin-view-groups .management-card{margin:18px 0;padding:20px;border:1px solid var(--gk-line);border-radius:14px;background:#fff}
 @media(max-width:760px){.preview-controls .form-row{grid-template-columns:1fr 1fr}}
 @media(max-width:420px){.preview-controls .form-row{grid-template-columns:1fr}}
+
+/* Portal-wide navigation and self-service profile */
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;position:relative}
+.topbar-actions{display:flex;align-items:center;gap:10px}
+.menu-toggle{display:inline-flex;align-items:center;gap:8px}
+.main-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;padding:14px;margin:12px 0;border:1px solid var(--gk-line);border-radius:14px;background:#fff}
+.main-menu #admin-menu-links,.main-menu #learner-menu-links{display:contents}
+.main-menu a{padding:12px;color:var(--gk-royal);text-decoration:none;font-weight:650}
+.profile-wrap{position:relative}
+.profile-panel{position:absolute;right:0;top:calc(100% + 10px);z-index:30;width:min(360px,calc(100vw - 42px));max-height:75vh;overflow:auto;padding:18px;border:1px solid var(--gk-line);border-radius:16px;background:#fff;box-shadow:var(--gk-shadow)}
+.profile-panel form{display:grid;gap:8px;margin:12px 0}
+.profile-panel h3,.profile-panel h4{margin:4px 0;color:var(--gk-navy)}
+.profile-panel label{font-size:13px;font-weight:700}
+.profile-panel button{margin-top:6px}
+.admin-layout{display:block}
+.admin-sidebar{display:none}
+@media(max-width:600px){.topbar{align-items:center}.brand-lockup strong{font-size:13px}.topbar-actions{gap:6px}.menu-toggle{padding:9px 10px}.main-menu{grid-template-columns:1fr 1fr}}
