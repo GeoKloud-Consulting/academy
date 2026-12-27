@@ -10,6 +10,8 @@ let eventsBound = false;
 let selectedDeleteUserId = null;
 let currentAdminId = null;
 let mentorGroups = [];
+let userAssignments = {};
+let assignmentEditing = new Set();
 
   const $ = id => document.getElementById(id);
 
@@ -413,9 +415,9 @@ async function saveCohort(event) {
       if (authResult.error || !authResult.data.user) throw authResult.error || new Error("Administrator session could not be verified.");
       currentAdminId = authResult.data.user.id;
       users = result.users || [];
-
-      renderUsers();
       await populateAssignmentOptions();
+      await loadUserAssignments();
+      renderUsers();
 
       userMessage(`${users.length} account(s) loaded.`);
     } catch (error) {
@@ -435,34 +437,36 @@ async function saveCohort(event) {
     if (!filtered.length) { container.innerHTML = '<p class="muted">No matching accounts found.</p>'; return; }
     container.innerHTML = `
       <table class="management-table">
-        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Assign cohort / group</th><th>Status</th><th>Password</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Assigned cohort / group</th><th>Status</th><th>Password</th><th>Actions</th></tr></thead>
         <tbody>
-          ${filtered.map(user => `
-            <tr>
+          ${filtered.map(user => {
+            const assignment = userAssignments[user.id] || {};
+            const editing = assignmentEditing.has(user.id);
+            const cohortOptions = '<option value="">Select cohort</option>' + cohorts.filter(c => c.status !== "archived").map(c => `<option value="${escapeHTML(c.id)}" ${assignment.cohort_id === c.id ? "selected" : ""}>${escapeHTML(c.name)}</option>`).join("");
+            const groupOptions = '<option value="">No group</option>' + mentorGroups.filter(g => g.cohort_id === assignment.cohort_id).map(g => `<option value="${escapeHTML(g.id)}" ${assignment.group_id === g.id ? "selected" : ""}>${escapeHTML(g.name)}</option>`).join("");
+            return `
+            <tr data-user-row="${escapeHTML(user.id)}">
               <td><strong>${escapeHTML(user.full_name)}</strong></td>
               <td>${escapeHTML(user.email)}</td>
               <td>${escapeHTML(user.role)}</td>
               <td class="user-assignment-cell">
                 ${user.role !== "administrator" ? `
-                <select class="user-assignment-cohort" data-user-id="${escapeHTML(user.id)}" aria-label="Assign cohort">
-                  <option value="">Select cohort</option>
-                  ${cohorts.filter(c => c.status !== "archived").map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join("")}
-                </select>
-                ${user.role === "mentee" ? `<select class="user-assignment-group" data-user-id="${escapeHTML(user.id)}" aria-label="Assign group" disabled><option value="">Select cohort first</option></select>` : ""}
-                <button type="button" class="button-secondary" data-user-assign="${escapeHTML(user.id)}">Assign</button>
+                  <select class="user-assignment-cohort" data-user-id="${escapeHTML(user.id)}" aria-label="Assigned cohort" ${editing ? "" : "disabled"}>${cohortOptions}</select>
+                  ${user.role === "mentee" ? `<select class="user-assignment-group" data-user-id="${escapeHTML(user.id)}" aria-label="Assigned group" ${editing ? "" : "disabled"}>${groupOptions}</select>` : ""}
+                  ${editing ? `<button type="button" class="button-secondary" data-assignment-save="${escapeHTML(user.id)}">Save</button><button type="button" class="button-secondary" data-assignment-cancel="${escapeHTML(user.id)}">Cancel</button>` : `<button type="button" class="button-secondary" data-assignment-edit="${escapeHTML(user.id)}">Edit assignment</button>`}
                 ` : '<span class="muted">Not applicable</span>'}
               </td>
               <td>${escapeHTML(user.account_status)}</td>
               <td>${user.must_change_password ? "Change required" : "Set"}</td>
               <td class="action-cell">
                 ${user.role !== "administrator" && user.id !== currentAdminId ? `
-                  <button type="button" class="button-secondary" data-user-edit="${escapeHTML(user.id)}">Edit</button>
+                  <button type="button" class="button-secondary" data-user-edit="${escapeHTML(user.id)}">Edit profile</button>
                   <button type="button" class="button-secondary" data-user-status="${escapeHTML(user.id)}" data-next-status="${user.account_status === "active" ? "inactive" : "active"}">${user.account_status === "active" ? "Deactivate" : "Reactivate"}</button>
                   <button type="button" class="button-secondary" data-user-delete="${escapeHTML(user.id)}">Review deletion</button>
                 ` : '<span class="muted">Protected account</span>'}
               </td>
-            </tr>
-          `).join("")}
+            </tr>`;
+          }).join("")}
         </tbody>
       </table>`;
   }
@@ -673,27 +677,50 @@ async function saveCohort(event) {
     populate("assignment-mentee-cohort", "Select cohort", activeCohorts);
   }
 
-  async function assignUserToCohort(userId) {
+  async function loadUserAssignments() {
+    const [enrolments, mentorLinks, groupLinks] = await Promise.all([
+      db.from("memberships").select("cohort_id,mentee_id,status").eq("status", "active"),
+      db.from("mentor_assignments").select("cohort_id,mentor_id"),
+      db.from("mentor_group_memberships").select("cohort_id,mentee_id,group_id")
+    ]);
+    for (const result of [enrolments, mentorLinks, groupLinks]) if (result.error) throw result.error;
+    userAssignments = {};
+    (enrolments.data || []).forEach(r => { if (!userAssignments[r.mentee_id]) userAssignments[r.mentee_id] = {cohort_id:r.cohort_id,group_id:null}; });
+    (mentorLinks.data || []).forEach(r => { if (!userAssignments[r.mentor_id]) userAssignments[r.mentor_id] = {cohort_id:r.cohort_id,group_id:null}; });
+    (groupLinks.data || []).forEach(r => { userAssignments[r.mentee_id] = {cohort_id:r.cohort_id,group_id:r.group_id}; });
+  }
+
+  function beginAssignmentEdit(userId) {
+    assignmentEditing.add(userId);
+    renderUsers();
+    const row = $("user-list").querySelector(`[data-user-row="${userId}"]`);
+    const cohortSelect = row?.querySelector(".user-assignment-cohort");
+    const groupSelect = row?.querySelector(".user-assignment-group");
+    if (cohortSelect) cohortSelect.disabled = false;
+    if (groupSelect) groupSelect.disabled = !cohortSelect?.value;
+  }
+
+  function cancelAssignmentEdit(userId) {
+    assignmentEditing.delete(userId);
+    renderUsers();
+  }
+
+  async function saveUserAssignment(userId) {
     const user = users.find(u => u.id === userId);
-    const row = $("user-list").querySelector(`[data-user-assign="${userId}"]`)?.closest("tr");
-    const cohortId = row?.querySelector(".user-assignment-cohort")?.value;
-    const groupId = row?.querySelector(".user-assignment-group")?.value;
-    if (!user || !cohortId) { userMessage("Select a cohort for this account.", true); return; }
+    const row = $("user-list").querySelector(`[data-user-row="${userId}"]`);
+    const cohortId = row?.querySelector(".user-assignment-cohort")?.value || "";
+    const groupId = row?.querySelector(".user-assignment-group")?.value || "";
+    if (!user || !cohortId) { userMessage("Select a cohort before saving this assignment.", true); return; }
+    if (user.role === "mentee" && groupId && !mentorGroups.some(g => g.id === groupId && g.cohort_id === cohortId)) {
+      userMessage("The selected group does not belong to the selected cohort.", true); return;
+    }
     try {
-      const operation = user.role === "mentor" ? "assign_mentor" : "enrol_mentee";
-      const result = await portalOperation(operation, { user_id: userId, cohort_id: cohortId });
-      if (user.role === "mentee" && groupId) {
-        const group = mentorGroups.find(g => g.id === groupId && g.cohort_id === cohortId);
-        if (!group) throw new Error("The selected group does not belong to the selected cohort.");
-        const existing = await db.from("mentor_group_memberships").select("id").eq("cohort_id", cohortId).eq("mentee_id", userId).maybeSingle();
-        if (existing.error) throw existing.error;
-        const auth = await db.auth.getUser();
-        if (auth.error || !auth.data.user) throw auth.error || new Error("Administrator session could not be verified.");
-        const write = existing.data
-          ? await db.from("mentor_group_memberships").update({ group_id: groupId, assigned_by: auth.data.user.id }).eq("id", existing.data.id)
-          : await db.from("mentor_group_memberships").insert({ cohort_id: cohortId, group_id: groupId, mentee_id: userId, assigned_by: auth.data.user.id });
-        if (write.error) throw write.error;
-      }
+      const result = user.role === "mentor"
+        ? await portalOperation("assign_mentor", {user_id:userId,cohort_id:cohortId})
+        : await portalOperation("assign_mentee_group", {user_id:userId,cohort_id:cohortId,group_id:groupId || null});
+      userAssignments[userId] = {cohort_id:cohortId,group_id:groupId || null};
+      assignmentEditing.delete(userId);
+      renderUsers();
       userMessage(result.message || "Account assignment saved.");
       window.dispatchEvent(new CustomEvent("gk:groups-refresh"));
     } catch (error) { userMessage("Assignment failed: " + error.message, true); }
@@ -763,10 +790,9 @@ async function saveCohort(event) {
       const row = cohortSelect.closest("tr");
       const groupSelect = row.querySelector(".user-assignment-group");
       if (!groupSelect) return;
-      const cohortId = cohortSelect.value;
-      const options = mentorGroups.filter(group => group.cohort_id === cohortId);
-      groupSelect.innerHTML = '<option value="">No group</option>' + options.map(group => `<option value="${escapeHTML(group.id)}">${escapeHTML(group.name)}</option>`).join("");
-      groupSelect.disabled = !cohortId || !options.length;
+      const options = mentorGroups.filter(g => g.cohort_id === cohortSelect.value);
+      groupSelect.innerHTML = '<option value="">No group</option>' + options.map(g => `<option value="${escapeHTML(g.id)}">${escapeHTML(g.name)}</option>`).join("");
+      groupSelect.disabled = !cohortSelect.value;
     });
     $("user-search").addEventListener("input", renderUsers);
     $("user-role-filter").addEventListener("change", renderUsers);
@@ -784,10 +810,9 @@ async function saveCohort(event) {
       const target = event.target.closest("button");
       if (!target) return;
 
-      if (target.dataset.userAssign) {
-        assignUserToCohort(target.dataset.userAssign);
-        return;
-      }
+      if (target.dataset.assignmentEdit) { beginAssignmentEdit(target.dataset.assignmentEdit); return; }
+      if (target.dataset.assignmentCancel) { cancelAssignmentEdit(target.dataset.assignmentCancel); return; }
+      if (target.dataset.assignmentSave) { saveUserAssignment(target.dataset.assignmentSave); return; }
 
       const requestedView =
         target.dataset.adminView || target.dataset.openAdminView;
