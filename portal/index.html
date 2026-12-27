@@ -306,12 +306,14 @@
 </div>
       </div>
       <div id="mentor-panel" class="role-panel hidden">
-        <h2>My assigned cohorts</h2>
-        <div id="mentor-cohorts" class="record-list"></div>
+        <nav class="learner-subnav" aria-label="Mentor workspace"><button type="button" class="active" data-learner-view="mentor-dashboard">Dashboard</button><button type="button" data-learner-view="mentor-learning">Learning workspace</button></nav>
+        <section id="mentor-dashboard"><h2>My assigned cohorts</h2><div id="mentor-cohorts" class="record-list"></div></section>
+        <section id="mentor-learning" class="hidden"></section>
       </div>
       <div id="mentee-panel" class="role-panel hidden">
-        <h2>My learning cohorts</h2>
-        <div id="mentee-cohorts" class="record-list"></div>
+        <nav class="learner-subnav" aria-label="Mentee workspace"><button type="button" class="active" data-learner-view="mentee-dashboard">Dashboard</button><button type="button" data-learner-view="mentee-learning">Learning workspace</button></nav>
+        <section id="mentee-dashboard"><h2>My learning cohorts</h2><div id="mentee-cohorts" class="record-list"></div></section>
+        <section id="mentee-learning" class="hidden"></section>
       </div>
       <footer class="footer">© <span id="year"></span> GeoKloud Academy</footer>
       <div id="chat-widget" class="chat-widget hidden"><button id="chat-launcher" class="chat-launcher" type="button" aria-label="Open support and chat">Chat</button><section id="chat-panel" class="chat-panel hidden" aria-label="Portal chats"><header><strong>Academy chat</strong><button id="chat-close" class="button-secondary" type="button" aria-label="Close chat">×</button></header><div id="chat-room-options" class="chat-room-options"></div><div id="chat-room-title" class="chat-room-title">Select a conversation</div><div id="chat-messages" class="chat-messages" aria-live="polite"></div><form id="chat-compose" class="chat-compose"><textarea id="chat-message-input" rows="2" maxlength="5000" placeholder="Write a message..." required></textarea><button type="submit">Send</button></form><p id="chat-status" class="message" role="status" aria-live="polite"></p></section></div>
