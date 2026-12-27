@@ -579,3 +579,6 @@ a:focus-visible {
 .chat-reply-preview>div strong{color:var(--gk-royal)}
 .chat-reply-preview>div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--gk-muted)}
 .chat-reply-preview button{border:0;background:transparent;color:var(--gk-muted);font-size:20px;box-shadow:none}
+
+/* Search all permitted chat contacts and groups. */
+.chat-list-heading #chat-search{display:block;width:100%;min-width:0;margin-top:12px;padding:10px 12px;border:1px solid var(--gk-line);border-radius:9px;background:#f8faff;color:var(--gk-navy);font-size:14px}
