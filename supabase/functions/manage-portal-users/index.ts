@@ -581,15 +581,24 @@ if (profileInsertError || !updatedProfile) {
         return response({ error: "Cohort not found." }, 404, origin);
       }
 
-      const { error } = await db
-        .from("memberships")
-        .upsert(
-          { mentee_id: menteeId, cohort_id: cohortId, status: "active" },
-          { onConflict: "cohort_id,mentee_id" },
-        );
+      const { data: existing, error: lookupError } = await db
+        .from("memberships").select("id,status")
+        .eq("mentee_id", menteeId).eq("cohort_id", cohortId).maybeSingle();
 
-      if (error) throw error;
-
+      if (lookupError) {
+        console.error("enrol_mentee lookup failed:", lookupError);
+        return response({ error: "Could not check the existing enrolment.", details: lookupError.message, code: lookupError.code }, 500, origin);
+      }
+      if (existing?.status === "active") {
+        return response({ success: true, message: "Mentee is already enrolled in this cohort." }, 200, origin);
+      }
+      const write = existing
+        ? await db.from("memberships").update({ status: "active" }).eq("id", existing.id)
+        : await db.from("memberships").insert({ mentee_id: menteeId, cohort_id: cohortId, status: "active" });
+      if (write.error) {
+        console.error("enrol_mentee write failed:", write.error);
+        return response({ error: "Could not save the mentee enrolment.", details: write.error.message, code: write.error.code }, 500, origin);
+      }
       return response({ success: true, message: "Mentee enrolled." }, 200, origin);
     }
 
