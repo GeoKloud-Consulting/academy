@@ -43,7 +43,10 @@ async function deleteGroup(id){
   const labels=["mentee memberships","lessons","learning resources","live sessions"];
   const used=checks.map((r,i)=>r.count? r.count+" "+labels[i]:null).filter(Boolean);
   if(used.length){note("Cannot delete this group while it contains "+used.join(", ")+". Remove or reassign these records first.",true);return;}
-  if(!confirm("Permanently delete the group "+group.name+"?"))return;
+  const {count:chatCount,error:chatError}=await db.from("chat_rooms").select("id",{count:"exact",head:true}).eq("group_id",id);
+  if(chatError)throw chatError;
+  const warning=chatCount?" This will also permanently delete the group's chat conversation and messages.":"";
+  if(!confirm("Permanently delete the group "+group.name+"?"+warning))return;
   const {error}=await db.from("mentor_groups").delete().eq("id",id);if(error)throw error;
   await load();note("Group deleted.");
  }catch(e){note("Group deletion failed: "+e.message,true);}
