@@ -158,34 +158,92 @@ function showLogin() {
 
   async function loadMentorCohorts(user) {
     const container = document.getElementById("mentor-cohorts");
-    container.textContent = "Loading your mentor groups...";
-    const { data, error } = await db.from("mentor_groups")
-      .select("id,name,cohort_id,cohorts(id,name,description,start_date,end_date,status,programmes(name))")
-      .eq("lead_mentor_id", user.id);
+    container.innerHTML = '<p class="muted">Loading your mentor workspace...</p>';
+    const { data: groups, error } = await db.from("mentor_groups")
+      .select("id,name,cohort_id,cohorts(id,name,status,start_date,end_date)")
+      .eq("lead_mentor_id", user.id)
+      .order("name");
     if (error) {
       console.error("Mentor group loading error:", error);
-      container.textContent = "Unable to load your mentor groups. Please try again.";
+      container.textContent = "Unable to load your mentor workspace. Please try again.";
       setMessage(dashboardMessage, error.message, true);
       return;
     }
-    const rows = data || [];
-    if (!rows.length) {
-      container.textContent = "No mentor groups have been assigned to you yet.";
-      return;
+
+    const groupRows = groups || [];
+    const groupIds = groupRows.map(group => group.id);
+    const cohortIds = [...new Set(groupRows.map(group => group.cohort_id).filter(Boolean))];
+    const [memberResult, sessionResult, lessonResult] = await Promise.all([
+      groupIds.length
+        ? db.from("mentor_group_memberships").select("group_id,mentee_id").in("group_id", groupIds)
+        : Promise.resolve({ data: [], error: null }),
+      cohortIds.length
+        ? db.from("live_sessions").select("id,title,session_date,starts_at,cohort_id,group_id").in("cohort_id", cohortIds).gte("session_date", new Date().toISOString().slice(0, 10)).order("session_date").limit(8)
+        : Promise.resolve({ data: [], error: null }),
+      cohortIds.length
+        ? db.from("lessons").select("id,cohort_id,group_id").in("cohort_id", cohortIds)
+        : Promise.resolve({ data: [], error: null })
+    ]);
+    const failed = [memberResult, sessionResult, lessonResult].find(result => result.error);
+    if (failed) {
+      console.error("Mentor dashboard data error:", failed.error);
+      setMessage(dashboardMessage, "Some mentor dashboard information could not be loaded: " + failed.error.message, true);
     }
-    const unique = rows.map(row => Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts)
-      .filter(Boolean).filter((item,index,self)=>self.findIndex(x=>x.id===item.id)===index);
-    renderCohorts(container, unique, "No cohorts are linked to your groups.");
-    const list = document.createElement("div");
-    list.className = "record-list";
-    rows.forEach(row => {
-      const item = document.createElement("article");
-      item.className = "record-item";
-      const cohort = Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts;
-      item.textContent = row.name + " · " + (cohort?.name || "Cohort");
-      list.appendChild(item);
+
+    const members = memberResult.data || [];
+    const sessions = sessionResult.data || [];
+    const lessons = lessonResult.data || [];
+    const menteeIds = [...new Set(members.map(row => row.mentee_id))];
+    const peopleResult = menteeIds.length
+      ? await db.from("profiles").select("id,full_name,email").in("id", menteeIds).order("full_name")
+      : { data: [], error: null };
+    if (peopleResult.error) console.warn("Mentee profile details unavailable:", peopleResult.error);
+    const people = peopleResult.data || [];
+    const totalMentees = menteeIds.length;
+    const activeCohorts = new Set(groupRows.map(group => group.cohort_id)).size;
+
+    container.innerHTML = `
+      <div class="mentor-overview">
+        <article class="mentor-metric"><span>My groups</span><strong>${groupRows.length}</strong></article>
+        <article class="mentor-metric"><span>Assigned mentees</span><strong>${totalMentees}</strong></article>
+        <article class="mentor-metric"><span>Active cohorts</span><strong>${activeCohorts}</strong></article>
+        <article class="mentor-metric"><span>Lessons published</span><strong>${lessons.length}</strong></article>
+      </div>
+      <div class="mentor-section-grid">
+        <section class="mentor-section-card">
+          <h3>My mentor groups</h3>
+          ${groupRows.length ? groupRows.map(group => {
+            const cohort = Array.isArray(group.cohorts) ? group.cohorts[0] : group.cohorts;
+            const count = members.filter(member => member.group_id === group.id).length;
+            return `<div class="mentor-group-row"><div><strong>${escapeHTML(group.name)}</strong><small>${escapeHTML(cohort?.name || "Cohort not available")} · ${count} mentee${count === 1 ? "" : "s"}</small></div><span class="badge">${escapeHTML(cohort?.status || "Assigned")}</span></div>`;
+          }).join("") : '<p class="mentor-empty">No mentor groups have been assigned to you yet.</p>'}
+        </section>
+        <section class="mentor-section-card">
+          <h3>Upcoming live sessions</h3>
+          ${sessions.length ? sessions.map(session => `<div class="mentor-session-row"><div><strong>${escapeHTML(session.title || "Live learning session")}</strong><small>${escapeHTML(session.session_date || "Date to be confirmed")}${session.starts_at ? " · " + escapeHTML(String(session.starts_at).slice(0, 5)) : ""}</small></div></div>`).join("") : '<p class="mentor-empty">No upcoming sessions are scheduled for your groups.</p>'}
+        </section>
+        <section class="mentor-section-card">
+          <h3>My mentees</h3>
+          ${people.length ? people.map(person => {
+            const assignedGroups = groupRows.filter(group => members.some(member => member.group_id === group.id && member.mentee_id === person.id));
+            return `<div class="mentor-mentee-row"><div><strong>${escapeHTML(person.full_name || "Academy mentee")}</strong><small>${escapeHTML(assignedGroups.map(group => group.name).join(", "))}</small></div></div>`;
+          }).join("") : '<p class="mentor-empty">Mentees assigned to your groups will appear here.</p>'}
+        </section>
+        <section class="mentor-section-card">
+          <h3>Mentor workspace</h3>
+          <p class="muted">Manage group-specific lessons, resources and live sessions in your learning workspace. Content you publish to your group is only visible to that group.</p>
+          <button type="button" data-mentor-open-learning>Open learning workspace</button>
+        </section>
+      </div>`;
+    container.querySelector("[data-mentor-open-learning]")?.addEventListener("click", () => {
+      document.querySelector('[data-learner-view="mentor-learning"]')?.click();
     });
-    container.appendChild(list);
+  }
+
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
   }
 
   async function loadMenteeCohorts(user) {
