@@ -268,6 +268,9 @@ function showLogin() {
       return;
     }
 
+    document.getElementById("admin-menu-links").classList.toggle("hidden", role !== "administrator");
+    document.getElementById("learner-menu-links").classList.toggle("hidden", role === "administrator");
+    document.getElementById("admin-panel").classList.toggle("hidden", role !== "administrator");
     window.dispatchEvent(
       new CustomEvent("gk:portal-ready", { detail: { role, user } })
     );
@@ -386,7 +389,7 @@ function showLogin() {
     event.preventDefault();
     const phone_number = document.getElementById("profile-phone").value.trim();
     const status = document.getElementById("profile-message");
-    const { error } = await db.auth.updateUser({ data: { ...(activeProfile ? {} : {}), phone_number } });
+    const { error } = await db.auth.updateUser({ data: { phone_number } });
     setMessage(status, error ? error.message : "Profile updated.");
   });
   document.getElementById("profile-password-form").addEventListener("submit", async event => {
