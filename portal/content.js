@@ -354,7 +354,9 @@
               data-edit-lesson="${escapeHTML(lesson.id)}">Edit</button>
           ` : ""}
         </div>
-        ${lesson.description ? `<p>${escapeHTML(lesson.description)}</p>` : ""}
+        <p class="content-status">Week ${escapeHTML(lesson.week_number ?? 1)}</p>
+        <div class="lesson-body">${escapeHTML(lesson.content || "")}</div>
+        ${lesson.weekly_task ? `<div class="panel-note"><strong>Task for the week</strong><p>${escapeHTML(lesson.weekly_task)}</p></div>` : ""}
         <div class="lesson-body">${escapeHTML(lesson.content || "")}</div>
       </article>
     `;
@@ -387,7 +389,7 @@
             <small>You can add up to five links to this resource.</small>
           </div>
 
-          <div id="resource-file-field" class="hidden">
+          <div id="resource-file-field">
             <label for="resource-file">PDF file (optional)</label>
             <input id="resource-file" type="file" accept="application/pdf,.pdf">
           </div>
