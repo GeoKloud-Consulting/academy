@@ -1,6 +1,6 @@
 (() => {
 "use strict";
-let db,user,role,activeRoom=null,activeOption=null,refreshTimer=null,options=[];
+let db,user,role,activeRoom=null,activeOption=null,refreshTimer=null,options=[],newChatMode=false;
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stamp=value=>{if(!value)return "";const d=new Date(value),now=new Date();return d.toDateString()===now.toDateString()?d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):d.toLocaleDateString([], {day:"numeric",month:"short"});};
@@ -24,7 +24,7 @@ async function buildOptions(){
   const [ar,gr]=await Promise.all([db.from("mentor_assignments").select("cohort_id").eq("mentor_id",user.id),db.from("mentor_groups").select("id,name,cohort_id").eq("lead_mentor_id",user.id)]);
   if(ar.error)throw ar.error;if(gr.error)throw gr.error;
   const cids=[...new Set((ar.data||[]).map(x=>x.cohort_id))],cr=cids.length?await db.from("cohorts").select("id,name").in("id",cids):{data:[],error:null};if(cr.error)throw cr.error;
-  for(const c of cr.data||[])opts.push(option(c.name,"mentors_cohort",{p_cohort_id:c.id},true));
+  for(const c of cr.data||[])opts.push(option(c.name,"mentors_cohort",{p_cohort_id:c.id}));
   for(const g of gr.data||[])opts.push(option(g.name,"group",{p_group_id:g.id}));
   const gids=(gr.data||[]).map(g=>g.id),mr=gids.length?await db.from("mentor_group_memberships").select("mentee_id,cohort_id").in("group_id",gids):{data:[],error:null};if(mr.error)throw mr.error;
   const mids=[...new Set((mr.data||[]).map(x=>x.mentee_id))],pr=mids.length?await db.from("profiles").select("id,full_name").in("id",mids):{data:[],error:null};if(pr.error)throw pr.error;
@@ -59,7 +59,8 @@ async function loadOptions(){
 }
 function renderList(){
  const host=$("chat-room-options");
- host.innerHTML=options.length?options.map((o,i)=>'<button type="button" class="chat-conversation '+(activeOption===o?'active':'')+'" data-chat-option="'+i+'"><span class="chat-avatar">'+esc((o.label||"C").trim().slice(0,1).toUpperCase())+'</span><span class="chat-conversation-copy"><strong>'+esc(o.label)+'</strong><small>'+esc(o.last?(o.last.sender_id===user.id?"You: ":"")+o.last.body:"Start a conversation")+'</small></span><time>'+esc(stamp(o.last?.created_at))+'</time></button>').join(""):'<p class="muted">No conversations are available yet.</p>';
+ const visible=options.map((o,i)=>({o,i})).filter(x=>newChatMode||x.o.pinned||x.o.room);
+ host.innerHTML=visible.length?visible.map(({o,i})=>'<button type="button" class="chat-conversation '+(activeOption===o?'active':'')+'" data-chat-option="'+i+'"><span class="chat-avatar">'+esc((o.label||"C").trim().slice(0,1).toUpperCase())+'</span><span class="chat-conversation-copy"><strong>'+esc(o.label)+'</strong><small>'+esc(o.last?(o.last.sender_id===user.id?"You: ":"")+o.last.body:"Start a conversation")+'</small></span><time>'+esc(stamp(o.last?.created_at))+'</time></button>').join("") :'<p class="muted">No conversations yet. Start a new chat to begin.</p>';
 }
 async function selectOption(index){
  const opt=options[index];if(!opt)return;
@@ -69,7 +70,7 @@ async function selectOption(index){
   if(error)throw error;
   const {data:room,error:re}=await db.from("chat_rooms").select("id,room_type,cohort_id,group_id,mentee_id,mentor_id").eq("id",data).single();if(re)throw re;opt.room=room;
  }
- activeRoom=opt.room;$("chat-room-title").textContent=opt.label;
+ activeRoom=opt.room;newChatMode=false;$("chat-new-chat").textContent="New chat";$("chat-room-title").textContent=opt.label;
  $("chat-conversation-view").classList.remove("hidden");$("chat-list-view").classList.add("hidden");
  await loadMessages();if(refreshTimer)clearInterval(refreshTimer);refreshTimer=setInterval(()=>loadMessages().catch(e=>status(e.message,true)),5000);
 }
@@ -90,9 +91,9 @@ async function sendMessage(e){
  try{const {error}=await db.from("chat_messages").insert({room_id:activeRoom.id,sender_id:user.id,body});if(error)throw error;input.value="";await loadMessages();status("Message sent.");}
  catch(err){status(err.message,true);}finally{button.disabled=false;}
 }
-function showList(){if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}activeRoom=null;activeOption=null;$("chat-conversation-view").classList.add("hidden");$("chat-list-view").classList.remove("hidden");loadOptions().catch(e=>status(e.message,true));}
+function showList(){if(refreshTimer){clearInterval(refreshTimer);refreshTimer=null;}activeRoom=null;activeOption=null;newChatMode=false;$("chat-new-chat").textContent="New chat";$("chat-conversation-view").classList.add("hidden");$("chat-list-view").classList.remove("hidden");loadOptions().catch(e=>status(e.message,true));}
 function bind(){
- $("open-chats").addEventListener("click",open);$("chat-close").addEventListener("click",close);$("chat-back").addEventListener("click",showList);
+ $("open-chats").addEventListener("click",open);$("chat-new-chat").addEventListener("click",()=>{newChatMode=!newChatMode;$("chat-new-chat").textContent=newChatMode?"Cancel":"New chat";renderList();});$("chat-close").addEventListener("click",close);$("chat-back").addEventListener("click",showList);
  $("chat-room-options").addEventListener("click",e=>{const b=e.target.closest("[data-chat-option]");if(b)selectOption(Number(b.dataset.chatOption)).catch(x=>status(x.message,true));});
  $("chat-compose").addEventListener("submit",sendMessage);
 }
