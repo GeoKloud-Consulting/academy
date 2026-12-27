@@ -470,18 +470,12 @@ async function saveCohort(event) {
               <td>${user.must_change_password ? "Change required" : "Set"}</td>
               <td class="action-cell">
                 ${user.role !== "administrator" && user.id !== currentAdminId ? `
-                  <button type="button" class="button-secondary"
-                    data-user-edit="${escapeHTML(user.id)}">Edit</button>
-                ` : ""}
-
-                <button type="button" class="button-secondary"
-                  data-user-status="${escapeHTML(user.id)}"
-                  data-next-status="${user.account_status === "active" ? "inactive" : "active"}">
-                  ${user.account_status === "active" ? "Deactivate" : "Reactivate"}
-                </button>
-
-                <button type="button" class="button-secondary"
-                  data-user-delete="${escapeHTML(user.id)}">Review deletion</button>
+                  <button type="button" class="button-secondary" data-user-edit="${escapeHTML(user.id)}">Edit</button>
+                  <button type="button" class="button-secondary" data-user-status="${escapeHTML(user.id)}" data-next-status="${user.account_status === "active" ? "inactive" : "active"}">
+                    ${user.account_status === "active" ? "Deactivate" : "Reactivate"}
+                  </button>
+                  <button type="button" class="button-secondary" data-user-delete="${escapeHTML(user.id)}">Review deletion</button>
+                ` : '<span class="muted">Protected account</span>'}
               </td>
             </tr>
           `).join("")}
