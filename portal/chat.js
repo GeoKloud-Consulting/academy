@@ -56,6 +56,11 @@ async function loadOptions(){
   ]);
   if(c.error)throw c.error;if(p.error)throw p.error;
   for(const x of c.data||[])opts.push(option("Cohort · "+x.name,"cohort",{p_cohort_id:x.id}));
+  // Admins have no personal support room; each entry opens the mentee's
+  // incoming support conversation so the admin can reply.
+  for(const mentee of p.data||[]){
+   opts.push(option("Support · "+mentee.full_name,"admin_support",{p_peer_id:mentee.id}));
+  }
  }
  host.innerHTML=opts.length?opts.map((o,i)=>'<button type="button" data-chat-option="'+i+'">'+esc(o.label)+'</button>').join(""):'<p class="muted">No conversations are available yet.</p>';
  host._options=opts;
