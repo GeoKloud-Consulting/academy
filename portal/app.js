@@ -323,6 +323,7 @@ function showLogin() {
     }
 
     if (profile.account_status !== "active") {
+      await window.GK_DISABLE_PUSH_ON_SIGNOUT?.();
       await db.auth.signOut();
       showLogin();
       setMessage(loginMessage, "This account is inactive. Contact the portal administrator.", true);
@@ -442,6 +443,7 @@ function showLogin() {
   });
 
   passwordLogoutButton.addEventListener("click", async () => {
+    await window.GK_DISABLE_PUSH_ON_SIGNOUT?.();
     const { error } = await db.auth.signOut();
 
     if (error) {
@@ -532,6 +534,7 @@ function showLogin() {
   logoutButton.addEventListener("click", async () => {
     logoutButton.disabled = true;
 
+    await window.GK_DISABLE_PUSH_ON_SIGNOUT?.();
     const { error } = await db.auth.signOut();
 
     logoutButton.disabled = false;
@@ -566,6 +569,7 @@ function showLogin() {
 
   db.auth.onAuthStateChange(event => {
     if (event === "SIGNED_OUT") {
+      window.dispatchEvent(new Event("gk:portal-signed-out"));
       showLogin();
     }
   });
