@@ -16,6 +16,17 @@
   let realUser = null;
   let groups = [];
   let activeGroupId = "";
+  let activeSection = "lessons";
+  let contextGeneration = 0;
+  let contentGeneration = 0;
+  let loaded = false;
+  let pendingScope = null;
+  const sectionDefinitions = [
+    { id: "lessons", name: "Lessons", detail: "Weekly learning and practical tasks" },
+    { id: "resources", name: "Resources", detail: "PDFs, guides and learning links" },
+    { id: "sessions", name: "Live sessions", detail: "Upcoming and past meetings" },
+    { id: "recordings", name: "Recordings", detail: "Watch or download session recordings" }
+  ];
 
   const $ = id => document.getElementById(id);
 
@@ -37,266 +48,260 @@
   }
 
   function isManager() {
-    return !previewActive && (role === "administrator" || (role === "mentor" && Boolean(activeGroupId)));
+    return !previewActive && Boolean(activeCohortId) &&
+      (role === "administrator" || (role === "mentor" && Boolean(activeGroupId)));
   }
 
-  function getRoot() {
-    return $("content-workspace");
+  function canManageItem(item) {
+    return isManager() && (item.group_id || "") === activeGroupId;
+  }
+
+  function getRoot() { return $("content-workspace"); }
+
+  function scopeReady() {
+    return Boolean(activeCohortId) && (role !== "mentor" || Boolean(activeGroupId));
+  }
+
+  function groupsForCohort() {
+    return groups.filter(g => g.cohort_id === activeCohortId);
+  }
+
+  function syncScopeControls(preferredGroup = activeGroupId) {
+    const cohortControl = $("content-cohort"), groupControl = $("content-group");
+    if (!cohortControl || !groupControl) return;
+    cohortControl.value = activeCohortId;
+    const available = groupsForCohort();
+    if (available.some(g => g.id === preferredGroup)) activeGroupId = preferredGroup;
+    else if ((role === "mentor" || role === "mentee" || previewActive) && available.length === 1) activeGroupId = available[0].id;
+    else activeGroupId = "";
+    const canChooseShared = role === "administrator" && !previewActive;
+    groupControl.innerHTML = `<option value="">${canChooseShared ? "Shared cohort content" : role === "mentee" ? "Cohort-wide content" : "Select a group"}</option>` +
+      available.map(g => `<option value="${escapeHTML(g.id)}">${escapeHTML(g.name)}</option>`).join("");
+    groupControl.value = activeGroupId;
+    groupControl.disabled = !activeCohortId || !available.length || previewActive || (role === "mentee" && available.length <= 1);
+    $("content-group-field").classList.toggle("hidden", !canChooseShared && !available.length && role !== "mentor");
+    cohortControl.disabled = !cohorts.length || previewActive;
+    $("workspace-scope-label").textContent = activeCohortId
+      ? (cohorts.find(c => c.id === activeCohortId)?.name || "") + (activeGroupId ? " · " + (available.find(g => g.id === activeGroupId)?.name || "") : "")
+      : "";
   }
 
   function renderWorkspace() {
-    const panel = previewActive
-      ? $("admin-preview-workspace")
-      : role === "administrator"
-        ? $("admin-view-learning")
-        : role === "mentor"
-          ? $("mentor-learning")
-          : $("mentee-learning");
-
+    const panel = previewActive ? $("admin-preview-workspace") : role === "administrator"
+      ? $("admin-view-learning") : role === "mentor" ? $("mentor-learning") : $("mentee-learning");
     if (!panel) return;
-
-    let root = $("content-workspace");
-
+    let root = getRoot();
     if (!root) {
       root = document.createElement("section");
       root.id = "content-workspace";
       root.className = "content-workspace";
-      panel.appendChild(root);
     }
-
     if (root.parentElement !== panel) panel.appendChild(root);
-
+    if (!cohorts.some(c => c.id === activeCohortId)) activeCohortId = cohorts.length === 1 ? cohorts[0].id : "";
     root.innerHTML = `
-      <div class="content-heading">
-        <div>
-          <h2>Learning workspace</h2>
-          <p class="muted">
-            Lessons, learning materials, live sessions and recordings.
-          </p>
-        </div>
+      <div class="workspace-heading"><div><h2>Learning workspace</h2><p class="muted">${previewActive ? "Read-only preview of this learning workspace." : role === "mentee" ? "Find your weekly lessons, materials and sessions in one place." : "Organise learning content and sessions for your learners."}</p></div><span id="workspace-scope-label" class="workspace-scope-label"></span></div>
+      <div class="workspace-scope">
+        <div class="content-cohort-selector"><label for="content-cohort">Cohort</label><select id="content-cohort"><option value="">Choose a cohort</option>${cohorts.map(c => `<option value="${escapeHTML(c.id)}">${escapeHTML(c.name)}</option>`).join("")}</select></div>
+        <div id="content-group-field" class="content-cohort-selector"><label for="content-group">Group</label><select id="content-group"></select></div>
       </div>
-
-      ${groups.length ? `<div class="content-cohort-selector"><label for="content-group">Group</label><select id="content-group"><option value="">Select group</option>${role === "administrator" && !previewActive ? `<option value="shared">Shared cohort-wide content</option>` : ""}${groups.map(g => `<option value="${escapeHTML(g.id)}">${escapeHTML(g.name)}</option>`).join("")}</select></div>` : ""}
-      <div class="content-cohort-selector">
-        <label for="content-cohort">Select cohort</label>
-        <select id="content-cohort">
-          <option value="">Choose a cohort</option>
-          ${cohorts.map(c => `
-            <option value="${escapeHTML(c.id)}">
-              ${escapeHTML(c.name)}
-            </option>
-          `).join("")}
-        </select>
-      </div>
-
-      <p id="content-message" class="message" role="status"
-        aria-live="polite"></p>
-
-      <div id="content-sections" class="content-sections">
-        <p class="empty-state">Select a cohort to access its learning workspace.</p>
-      </div>
-    `;
-
-    $("content-group")?.addEventListener("change", async event => {
-      activeGroupId = event.target.value === "shared" ? "" : event.target.value;
-      if (activeCohortId) await loadCohortContent();
-    });
-
-    if ($("content-group") && activeGroupId) $("content-group").value = activeGroupId;
-    $("content-cohort").addEventListener("change", async event => {
-      activeCohortId = event.target.value;
-      if (activeGroupId && !groups.some(g => g.id === activeGroupId && g.cohort_id === activeCohortId)) activeGroupId = groups.filter(g => g.cohort_id === activeCohortId).length === 1 ? groups.find(g => g.cohort_id === activeCohortId).id : "";
-      editingLessonId = null;
-
-      if (activeCohortId) {
-        await loadCohortContent();
-      } else {
-        $("content-sections").innerHTML =
-          '<p class="empty-state">Select a cohort to continue.</p>';
-      }
-    });
-
-    if (groups.length === 1) activeGroupId = groups[0].id;
-    if ($("content-group") && activeGroupId) $("content-group").value = activeGroupId;
-    if (previewActive && cohorts.length === 1) { $("content-cohort").value = cohorts[0].id; activeCohortId = cohorts[0].id; }
-    if (cohorts.length === 1) {
-      $("content-cohort").value = cohorts[0].id;
-      activeCohortId = cohorts[0].id;
+      <nav id="workspace-navigation" class="workspace-navigation" aria-label="Learning workspace sections"></nav>
+      <p id="content-message" class="message" role="status" aria-live="polite"></p>
+      <div id="content-sections" class="content-sections"></div>`;
+    $("content-cohort").addEventListener("change", () => {
+      activeCohortId = $("content-cohort").value;
+      activeGroupId = "";
+      syncScopeControls("");
       loadCohortContent();
+    });
+    $("content-group").addEventListener("change", () => {
+      activeGroupId = $("content-group").value;
+      loadCohortContent();
+    });
+    $("workspace-navigation").addEventListener("click", event => {
+      const button = event.target.closest("[data-workspace-section]");
+      if (button && !button.disabled) selectSection(button.dataset.workspaceSection);
+    });
+    if (pendingScope && cohorts.some(c => c.id === pendingScope.cohortId)) {
+      activeCohortId = pendingScope.cohortId;
+      activeGroupId = pendingScope.groupId || "";
     }
+    pendingScope = null;
+    syncScopeControls();
+    loadCohortContent();
+  }
+
+  function renderNavigation() {
+    const nav = $("workspace-navigation");
+    if (!nav) return;
+    const counts = { lessons: lessons.length, resources: resources.length, sessions: sessions.length, recordings: recordings.length };
+    nav.innerHTML = sectionDefinitions.map(section => `
+      <button type="button" class="workspace-nav-card${section.id === activeSection ? " is-active" : ""}" data-workspace-section="${section.id}" aria-pressed="${section.id === activeSection}" aria-controls="workspace-panel-${section.id}" ${loaded ? "" : "disabled"}>
+        <span class="workspace-nav-top"><strong>${section.name}</strong><span class="workspace-count">${loaded ? counts[section.id] : "—"}</span></span>
+        <span class="workspace-nav-detail">${section.detail}</span>
+      </button>`).join("");
+  }
+
+  function selectSection(id) {
+    if (!sectionDefinitions.some(s => s.id === id) || !loaded) return;
+    activeSection = id;
+    getRoot()?.querySelectorAll("[data-workspace-section]").forEach(button => {
+      const active = button.dataset.workspaceSection === id;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    getRoot()?.querySelectorAll("[data-workspace-panel]").forEach(panel => {
+      panel.hidden = panel.dataset.workspacePanel !== id;
+    });
   }
 
   async function loadCohorts() {
-    if (previewActive) {
+    const generation = ++contextGeneration;
+    const thisRole = role, thisUser = user, isPreview = previewActive;
+    const preview = window.GK_PREVIEW_CONTEXT;
+    let nextCohorts = [], nextGroups = [], preferredGroup = "";
+    if (isPreview) {
       const [cohortResult, groupResult] = await Promise.all([
-        db.from("cohorts").select("id,name,status,programmes(name)")
-          .eq("id", window.GK_PREVIEW_CONTEXT.cohortId).single(),
-        db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id")
-          .eq("id", window.GK_PREVIEW_CONTEXT.groupId).single()
+        db.from("cohorts").select("id,name,status,programmes(name)").eq("id", preview.cohortId).single(),
+        db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id").eq("id", preview.groupId).single()
       ]);
+      if (generation !== contextGeneration) return;
       if (cohortResult.error) throw cohortResult.error;
       if (groupResult.error) throw groupResult.error;
-      if (groupResult.data.cohort_id !== cohortResult.data.id) {
-        throw new Error("The selected preview group does not belong to the selected cohort.");
+      if (groupResult.data.cohort_id !== cohortResult.data.id) throw new Error("The selected preview group does not belong to the selected cohort.");
+      nextCohorts = [cohortResult.data]; nextGroups = [groupResult.data]; preferredGroup = groupResult.data.id;
+    } else if (thisRole === "administrator") {
+      const result = await db.from("cohorts").select("id,name,status,programmes(name)").neq("status", "archived").order("created_at", { ascending: false });
+      if (generation !== contextGeneration) return;
+      if (result.error) throw result.error;
+      nextCohorts = result.data || [];
+      if (nextCohorts.length) {
+        const groupResult = await db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id").in("cohort_id", nextCohorts.map(c => c.id));
+        if (generation !== contextGeneration) return;
+        if (groupResult.error) throw groupResult.error;
+        nextGroups = groupResult.data || [];
       }
-      cohorts = [cohortResult.data];
-      groups = [groupResult.data];
-      activeGroupId = groupResult.data.id;
-      renderWorkspace();
-      return;
-    }
-    let result;
-
-    if (role === "administrator") {
-      result = await db
-        .from("cohorts")
-        .select("id,name,status,programmes(name)")
-        .neq("status", "archived")
-        .order("created_at", { ascending: false });
-    } else if (role === "mentor") {
-      result = await db
-        .from("mentor_groups")
-        .select("id,cohort_id,name,lead_mentor_id,cohorts(id,name,status,programmes(name))")
-        .eq("lead_mentor_id", user.id);
-    } else {
-      result = await db
-        .from("memberships")
-        .select("cohorts(id,name,status,programmes(name))")
-        .eq("mentee_id", user.id)
-        .eq("status", "active");
-    }
-
-    if (result.error) throw result.error;
-
-    if (role === "administrator") {
-      cohorts = result.data || [];
-      const groupResult = await db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id").in("cohort_id", cohorts.map(c => c.id));
-      if (groupResult.error) throw groupResult.error;
-      groups = groupResult.data || [];
-    } else if (role === "mentor") {
+    } else if (thisRole === "mentor") {
+      const result = await db.from("mentor_groups").select("id,cohort_id,name,lead_mentor_id,cohorts(id,name,status,programmes(name))").eq("lead_mentor_id", thisUser.id);
+      if (generation !== contextGeneration) return;
+      if (result.error) throw result.error;
       const rows = result.data || [];
-      groups = rows.map(g => ({id:g.id,cohort_id:g.cohort_id,name:g.name,lead_mentor_id:g.lead_mentor_id}));
-      cohorts = rows.map(row => Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts).filter(Boolean)
-        .filter((cohort,index,self)=>self.findIndex(x=>x.id===cohort.id)===index);
-      if (groups.length === 1) activeGroupId = groups[0].id;
+      nextGroups = rows.map(g => ({id:g.id,cohort_id:g.cohort_id,name:g.name,lead_mentor_id:g.lead_mentor_id}));
+      nextCohorts = rows.map(row => Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts).filter(Boolean);
     } else {
-      cohorts = (result.data || []).map(row => Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts).filter(Boolean);
-      const cohortIds = cohorts.map(c => c.id);
-      const groupResult = await db.from("mentor_group_memberships")
-        .select("group_id,cohort_id,mentor_groups(id,name,lead_mentor_id)")
-        .eq("mentee_id", user.id);
-      if (groupResult.error) throw groupResult.error;
-      groups = (groupResult.data || []).map(x => Array.isArray(x.mentor_groups) ? x.mentor_groups[0] : x.mentor_groups).filter(Boolean)
-        .filter(g => cohortIds.includes(g.cohort_id));
-      if (groups.length === 1) activeGroupId = groups[0].id;
+      const result = await db.from("memberships").select("cohorts(id,name,status,programmes(name))").eq("mentee_id", thisUser.id).eq("status", "active");
+      if (generation !== contextGeneration) return;
+      if (result.error) throw result.error;
+      nextCohorts = (result.data || []).map(row => Array.isArray(row.cohorts) ? row.cohorts[0] : row.cohorts).filter(Boolean);
+      if (nextCohorts.length) {
+        const groupResult = await db.from("mentor_group_memberships")
+          .select("group_id,cohort_id,mentor_groups(id,name,lead_mentor_id)")
+          .eq("mentee_id", thisUser.id).in("cohort_id", nextCohorts.map(c => c.id));
+        if (generation !== contextGeneration) return;
+        if (groupResult.error) throw groupResult.error;
+        nextGroups = (groupResult.data || []).map(row => {
+          const group = Array.isArray(row.mentor_groups) ? row.mentor_groups[0] : row.mentor_groups;
+          return row.group_id ? {...(group || {id:row.group_id,name:"Assigned group"}), cohort_id:row.cohort_id} : null;
+        }).filter(Boolean);
+      }
     }
-
+    if (generation !== contextGeneration) return;
+    cohorts = nextCohorts.filter((c,i,self) => self.findIndex(x => x.id === c.id) === i);
+    groups = nextGroups;
+    activeGroupId = preferredGroup || activeGroupId;
     renderWorkspace();
   }
 
   async function loadCohortContent() {
     const container = $("content-sections");
     if (!container) return;
-
-    container.innerHTML = '<p class="muted">Loading learning content...</p>';
-    setMessage("");
-
+    const generation = ++contentGeneration, context = contextGeneration;
+    const cohortId = activeCohortId, groupId = activeGroupId;
+    const isCurrent = () => generation === contentGeneration && context === contextGeneration;
+    const learner = role === "mentee";
+    loaded = false; editingLessonId = null;
+    lessons = []; resources = []; sessions = []; recordings = [];
+    renderNavigation();setMessage("");
+    if (!scopeReady()) {
+      container.innerHTML = `<p class="workspace-empty">${!cohorts.length ? "No learning cohorts have been assigned to you yet." : !cohortId ? "Choose a cohort above to see its learning materials." : "Select your mentor group to open its learning workspace."}</p>`;
+      return;
+    }
+    container.innerHTML = '<p class="workspace-empty" role="status">Loading learning content…</p>';
+    const scoped = table => db.from(table).select("*").eq("cohort_id", cohortId)
+      .or(groupId ? `group_id.is.null,group_id.eq.${groupId}` : "group_id.is.null");
     try {
-      const [lessonResult, resourceResult, sessionResult] =
-        await Promise.all([
-          db.from("lessons")
-            .select("*")
-            .eq("cohort_id", activeCohortId)
-            .or(activeGroupId ? `group_id.is.null,group_id.eq.${activeGroupId}` : "group_id.is.null")
-            .order("sort_order", { ascending: true }),
-
-          db.from("learning_resources")
-            .select("*")
-            .eq("cohort_id", activeCohortId)
-            .or(activeGroupId ? `group_id.is.null,group_id.eq.${activeGroupId}` : "group_id.is.null")
-            .order("created_at", { ascending: false }),
-
-          db.from("live_sessions")
-            .select("*")
-            .eq("cohort_id", activeCohortId)
-            .or(activeGroupId ? `group_id.is.null,group_id.eq.${activeGroupId}` : "group_id.is.null")
-            .order("starts_at", { ascending: true })
-        ]);
-
-      if (lessonResult.error) throw lessonResult.error;
-      if (resourceResult.error) throw resourceResult.error;
-      if (sessionResult.error) throw sessionResult.error;
-
-      lessons = lessonResult.data || [];
-      resources = resourceResult.data || [];
-      sessions = sessionResult.data || [];
-
-      const sessionIds = sessions.map(s => s.id);
-
-      if (sessionIds.length) {
-        const recordingResult = await db
-          .from("recordings")
-          .select("*")
-          .in("session_id", sessionIds)
-          .order("created_at", { ascending: false });
-
-        if (recordingResult.error) throw recordingResult.error;
-        recordings = recordingResult.data || [];
-      } else {
-        recordings = [];
+      let lessonQuery = scoped("lessons"), resourceQuery = scoped("learning_resources");
+      if (learner) {lessonQuery = lessonQuery.eq("status", "published");resourceQuery = resourceQuery.eq("is_published", true);}
+      const [lessonResult, resourceResult, sessionResult] = await Promise.all([
+        lessonQuery.order("sort_order", { ascending: true }),
+        resourceQuery.order("created_at", { ascending: false }),
+        scoped("live_sessions").order("starts_at", { ascending: true })
+      ]);
+      if (!isCurrent()) return;
+      for (const result of [lessonResult, resourceResult, sessionResult]) if (result.error) throw result.error;
+      const nextLessons = lessonResult.data || [], nextResources = resourceResult.data || [], nextSessions = sessionResult.data || [];
+      let nextRecordings = [];
+      if (nextSessions.length) {
+        let query = db.from("recordings").select("*").in("session_id", nextSessions.map(s => s.id));
+        if (learner) query = query.eq("is_published", true);
+        const result = await query.order("created_at", { ascending: false });
+        if (!isCurrent()) return;
+        if (result.error) throw result.error;
+        nextRecordings = result.data || [];
       }
-
+      lessons = nextLessons; resources = nextResources; sessions = nextSessions; recordings = nextRecordings;
+      loaded = true;
       renderContent();
     } catch (error) {
-      container.innerHTML =
-        '<p class="empty-state">Could not load this cohort\'s learning content.</p>';
+      if (!isCurrent()) return;
+      container.innerHTML = '<p class="workspace-empty">Could not load this cohort’s learning content. <button type="button" id="workspace-retry" class="button-secondary">Try again</button></p>';
+      $("workspace-retry")?.addEventListener("click", loadCohortContent);
       setMessage(error.message, true);
     }
   }
 
+  function actionPanel(label, html, open = false) {
+    return `<details class="workspace-create"${open ? " open" : ""}><summary>${escapeHTML(label)}</summary>${html}</details>`;
+  }
+
+  function sectionPanel(id, title, records, empty, form = "") {
+    return `<section id="workspace-panel-${id}" data-workspace-panel="${id}" class="workspace-section" aria-labelledby="workspace-title-${id}" ${id === activeSection ? "" : "hidden"}>
+      <div class="workspace-section-heading"><h3 id="workspace-title-${id}">${title}</h3>${records ? `<input class="workspace-search" type="search" data-workspace-search aria-label="Search ${escapeHTML(title.toLowerCase())}" placeholder="Search ${escapeHTML(title.toLowerCase())}…" autocomplete="off">` : ""}</div>
+      ${form}
+      <div class="content-record-list">${records || `<p class="workspace-empty">${escapeHTML(empty)}</p>`}</div>
+      <p class="workspace-empty" data-workspace-no-match hidden>No matching results.</p>
+    </section>`;
+  }
+
   function renderContent() {
     const container = $("content-sections");
+    if (!container) return;
     const manager = isManager();
-
-    container.innerHTML = `
-      ${role === "mentor" && !previewActive && !activeGroupId ? '<p class="panel-note">Select one of your mentor groups above to publish or manage group-specific learning content.</p>' : ""}
-      ${manager ? renderLessonForm() : ""}
-      <section class="content-section">
-        <h3>Lessons</h3>
-        <div class="content-record-list">
-          ${lessons.length
-            ? [...new Set(lessons.map(l => Number(l.week_number || 1)))].sort((a,b) => a-b).map(week => `
-                <section class="lesson-week">
-                  <h4>Week ${week}</h4>
-                  ${lessons.filter(l => Number(l.week_number || 1) === week).map(renderLesson).join("")}
-                </section>
-              `).join("")
-            : '<p class="empty-state">No lessons are available yet.</p>'}
-        </div>
-      </section>
-
-      ${manager ? renderResourceForm() : ""}
-      <section class="content-section">
-        <h3>Learning resources</h3>
-        <div class="content-record-list">
-          ${resources.length
-            ? resources.map(renderResource).join("")
-            : '<p class="empty-state">No learning resources are available.</p>'}
-        </div>
-      </section>
-
-      ${manager ? renderSessionForm() : ""}
-      <section class="content-section">
-        <h3>Live sessions</h3>
-        <div class="content-record-list">
-          ${sessions.length
-            ? sessions.map(renderSession).join("")
-            : '<p class="empty-state">No live sessions have been scheduled.</p>'}
-        </div>
-      </section>
-    `;
-
+    const lessonRows = lessons.length ? [...new Set(lessons.map(l => Number(l.week_number || 1)))].sort((a,b) => a-b).map(week => `
+      <section class="lesson-week" data-workspace-record-group><h4>Week ${week}</h4>${lessons.filter(l => Number(l.week_number || 1) === week).map(renderLesson).join("")}</section>`).join("") : "";
+    const resourceRows = resources.map(renderResource).join("");
+    const sessionRows = sessions.map(renderSession).join("");
+    const recordingRows = recordings.map(renderRecording).join("");
+    container.innerHTML =
+      sectionPanel("lessons", "Lessons", lessonRows, "No lessons are available yet.", manager ? actionPanel(editingLessonId ? "Edit lesson" : "+ Create a lesson", renderLessonForm(), Boolean(editingLessonId)) : "") +
+      sectionPanel("resources", "Learning resources", resourceRows, "No learning resources are available yet.", manager ? (lessons.length ? actionPanel("+ Add learning resource", renderResourceForm()) : '<p class="workspace-empty">Create a lesson before adding a learning resource.</p>') : "") +
+      sectionPanel("sessions", "Live sessions", sessionRows, "No live sessions have been scheduled.", manager ? actionPanel("+ Schedule live session", renderSessionForm()) : "") +
+      sectionPanel("recordings", "Recordings", recordingRows, "No recordings are available yet.", manager ? (sessions.some(canManageItem) ? actionPanel("+ Add session recording", renderRecordingForm()) : '<p class="workspace-empty">Schedule a session in this scope before adding a recording.</p>') : "");
+    renderNavigation();
     bindContentEvents();
+  }
+
+  function filterSection(input) {
+    const panel = input.closest("[data-workspace-panel]");
+    const term = input.value.trim().toLowerCase();
+    let count = 0;
+    panel.querySelectorAll(".content-record").forEach(record => {
+      record.hidden = Boolean(term) && !record.textContent.toLowerCase().includes(term);
+      if (!record.hidden) count++;
+    });
+    panel.querySelectorAll("[data-workspace-record-group]").forEach(group => {
+      group.hidden = !group.querySelector(".content-record:not([hidden])");
+    });
+    panel.querySelector("[data-workspace-no-match]").hidden = count > 0 || !term;
   }
 
   function renderLessonForm() {
@@ -304,7 +309,7 @@
 
     return `
       <section class="content-section">
-        <h3>${lesson ? "Edit lesson" : "Create a lesson"}</h3>
+        <h4>${lesson ? "Edit lesson" : "Lesson details"}</h4>
 
         <form id="lesson-form" class="content-form">
           <label for="lesson-title">Lesson title</label>
@@ -352,9 +357,10 @@
         <div class="content-record-header">
           <div>
             <h4>${escapeHTML(lesson.title)}</h4>
+            ${lesson.group_id ? "" : '<span class="content-status">Cohort-wide</span>'}
             <span class="content-status">${escapeHTML(lesson.status)}</span>
           </div>
-          ${isManager() ? `
+          ${canManageItem(lesson) ? `
             <button type="button" class="button-secondary"
               data-edit-lesson="${escapeHTML(lesson.id)}">Edit</button>
           ` : ""}
@@ -369,7 +375,6 @@
   function renderResourceForm() {
     return `
       <section class="content-section">
-        <h3>Add a learning resource</h3>
 
         <form id="resource-form" class="content-form">
           <label for="resource-title">Resource title</label>
@@ -438,7 +443,6 @@
   function renderSessionForm() {
     return `
       <section class="content-section">
-        <h3>Schedule a live session</h3>
 
         <form id="session-form" class="content-form">
           <p class="muted">All session times use Africa/Lagos (WAT, UTC+1).</p>
@@ -478,91 +482,38 @@
   }
 
   function renderSession(session) {
-    const sessionRecordings = recordings.filter(
-      r => r.session_id === session.id
-    );
+    const format = value => new Date(value).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" });
+    const link = String(session.meeting_url || "");
+    const count = recordings.filter(r => r.session_id === session.id).length;
+    return `<article class="content-record session-card">
+      <div class="content-record-header"><h4>${escapeHTML(session.title)}</h4><span class="content-status">${escapeHTML(session.status)}</span></div>
+      <p><strong>Starts:</strong> ${escapeHTML(format(session.starts_at))} WAT</p>
+      <p><strong>Ends:</strong> ${escapeHTML(format(session.ends_at))} WAT</p>
+      ${session.meeting_platform ? `<p><strong>Platform:</strong> ${escapeHTML(session.meeting_platform)}</p>` : ""}
+      ${session.meeting_password ? `<p class="access-code"><strong>Meeting passcode:</strong> <code>${escapeHTML(session.meeting_password)}</code></p>` : ""}
+      <div class="workspace-record-actions">${session.status === "scheduled" && link.startsWith("https://") ? `<a class="workspace-join" href="${escapeHTML(link)}" target="_blank" rel="noopener noreferrer">Join session</a>` : ""}
+      ${count ? `<button type="button" class="button-secondary" data-show-recordings>View ${count} recording${count === 1 ? "" : "s"}</button>` : ""}</div>
+    </article>`;
+  }
 
-    return `
-      <article class="content-record">
-        <h4>${escapeHTML(session.title)}</h4>
-        <p><strong>Starts (Africa/Lagos):</strong> ${escapeHTML(
-          new Date(session.starts_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })
-        )}</p>
-        <p><strong>Ends (Africa/Lagos):</strong> ${escapeHTML(
-          new Date(session.ends_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })
-        )}</p>
-        <p><strong>Status:</strong> ${escapeHTML(session.status)}</p>
+  function renderRecording(recording) {
+    const session = sessions.find(s => s.id === recording.session_id);
+    return `<article class="content-record recording-card">
+      <div class="content-record-header"><div><h4>${escapeHTML(recording.title)}</h4><p class="muted">${escapeHTML(session?.title || "Live session")}</p></div>
+      <button type="button" class="button-secondary" data-open-recording="${escapeHTML(recording.id)}">${recording.recording_type === "file" ? "Open recording" : "Watch recording"}</button></div>
+      ${recording.access_password ? `<p class="access-code"><strong>Recording password:</strong> <code>${escapeHTML(recording.access_password)}</code></p>` : ""}
+    </article>`;
+  }
 
-        ${session.meeting_platform ? `
-          <p><strong>Platform:</strong> ${escapeHTML(session.meeting_platform)}</p>
-        ` : ""}
-
-        ${session.meeting_password ? `
-          <p class="access-code">
-            <strong>Meeting passcode:</strong>
-            <code>${escapeHTML(session.meeting_password)}</code>
-          </p>
-        ` : ""}
-
-        ${session.status === "scheduled" && session.meeting_url ? `
-          <a href="${escapeHTML(session.meeting_url)}"
-            target="_blank" rel="noopener noreferrer">
-            Join ${escapeHTML(session.meeting_platform || "meeting")}
-          </a>
-        ` : ""}
-
-        ${sessionRecordings.length ? `
-          <div class="session-recordings">
-            <strong>Recordings</strong>
-            ${sessionRecordings.map(r => `
-              <div class="recording-item">
-                <button type="button" class="button-secondary"
-                  data-open-recording="${escapeHTML(r.id)}">
-                  ${escapeHTML(r.title)}
-                </button>
-                ${r.access_password ? `
-                  <p class="access-code">
-                    <strong>Recording password:</strong>
-                    <code>${escapeHTML(r.access_password)}</code>
-                  </p>
-                ` : ""}
-              </div>
-            `).join("")}
-          </div>
-        ` : ""}
-
-        ${isManager() ? `
-          <form class="recording-form content-form"
-            data-recording-session="${escapeHTML(session.id)}">
-            <h4>Add a recording</h4>
-
-            <label>Recording title</label>
-            <input name="title" required maxlength="200">
-
-            <label>Recording type</label>
-            <select name="type">
-              <option value="link">External link</option>
-              <option value="file">Upload file</option>
-            </select>
-
-            <div class="recording-link-field">
-              <label>Recording URL (HTTPS)</label>
-              <input name="url" type="url" placeholder="https://">
-
-              <label>Recording password (optional)</label>
-              <input name="password" type="text" autocomplete="off">
-            </div>
-
-            <div class="recording-file-field hidden">
-              <label>Recording file</label>
-              <input name="file" type="file">
-            </div>
-
-            <button type="submit">Add recording</button>
-          </form>
-        ` : ""}
-      </article>
-    `;
+  function renderRecordingForm() {
+    return `<form class="recording-form content-form">
+      <label for="recording-session">Session</label><select id="recording-session" name="session" required><option value="">Select session</option>${sessions.filter(canManageItem).map(s => `<option value="${escapeHTML(s.id)}">${escapeHTML(s.title)}</option>`).join("")}</select>
+      <label for="recording-title">Recording title</label><input id="recording-title" name="title" required maxlength="200">
+      <label for="recording-type">Recording type</label><select id="recording-type" name="type"><option value="link">External link</option><option value="file">Upload file</option></select>
+      <div class="recording-link-field"><label for="recording-url">Recording URL (HTTPS)</label><input id="recording-url" name="url" type="url" placeholder="https://"><label for="recording-password">Recording password (optional)</label><input id="recording-password" name="password" type="text" autocomplete="off"></div>
+      <div class="recording-file-field hidden"><label for="recording-file">Recording file</label><input id="recording-file" name="file" type="file"></div>
+      <button type="submit">Add recording</button>
+    </form>`;
   }
 
   function bindContentEvents() {
@@ -576,27 +527,21 @@
 
     document.querySelectorAll("[data-edit-lesson]").forEach(button => {
       button.addEventListener("click", () => {
+        if (!lessons.some(l => l.id === button.dataset.editLesson && canManageItem(l))) return;
         editingLessonId = button.dataset.editLesson;
+        activeSection = "lessons";
         renderContent();
         $("lesson-form")?.scrollIntoView({ behavior: "smooth" });
       });
     });
 
-    const resourceType = $("resource-type");
-    if (resourceType) {
-      resourceType.addEventListener("change", () => {
-        $("resource-link-field").classList.toggle(
-          "hidden", resourceType.value !== "link"
-        );
-        $("resource-file-field").classList.toggle(
-          "hidden", resourceType.value !== "file"
-        );
-      });
-      $("resource-form").addEventListener("submit", saveResource);
-    }
-
+    $("resource-form")?.addEventListener("submit", saveResource);
     $("session-form")?.addEventListener("submit", saveSession);
-    $("session-form")?.addEventListener("submit", saveSession);
+    getRoot()?.querySelectorAll("[data-workspace-search]").forEach(input => input.addEventListener("input", () => filterSection(input)));
+    getRoot()?.querySelectorAll("[data-show-recordings]").forEach(button => button.addEventListener("click", () => {
+      selectSection("recordings");
+      $("workspace-title-recordings")?.scrollIntoView({block:"nearest"});
+    }));
 
     document.querySelectorAll(".recording-form").forEach(form => {
       const type = form.querySelector('[name="type"]');
@@ -643,7 +588,8 @@
 
     if (!payload.title) return;
 
-    if (!isManager()) return;
+    if (!isManager() || (existing && !canManageItem(existing))) return;
+    const scope = saveScope(event); if (!scope) return;
 
     try {
       let result;
@@ -664,19 +610,43 @@
       if (result.error) throw result.error;
       if (!result.data) throw new Error("No lesson was saved. Check permissions.");
 
-      editingLessonId = null;
-      await loadCohortContent();
-      setMessage(existing ? "Lesson updated." : "Lesson created.");
+      if (sameScope(scope)) editingLessonId = null;
+      await saved(scope, existing ? "Lesson updated." : "Lesson created.");
     } catch (error) {
-      setMessage("Lesson could not be saved: " + error.message, true);
-    }
+      saveError(scope,"Lesson could not be saved: " + error.message);
+    } finally { if (scope.submit) scope.submit.disabled=false; }
   }
 
-  async function uploadFile(file) {
+  function saveScope(event) {
+    const submit = event.currentTarget.querySelector('button[type="submit"]');
+    if (submit?.disabled) return null;
+    if (submit) submit.disabled = true;
+    return {cohortId:activeCohortId, groupId:activeGroupId, userId:user.id, context:contextGeneration, submit};
+  }
+
+  function sameContext(scope) {
+    return contextGeneration === scope.context && user?.id === scope.userId && !previewActive;
+  }
+
+  function sameScope(scope) {
+    return sameContext(scope) && activeCohortId === scope.cohortId && activeGroupId === scope.groupId;
+  }
+
+  async function saved(scope, message) {
+    if (!sameScope(scope)) return;
+    await loadCohortContent();
+    if (sameScope(scope)) setMessage(message);
+  }
+
+  function saveError(scope, message) {
+    if (sameScope(scope)) setMessage(message,true);
+  }
+
+  async function uploadFile(file, scope) {
     if (!file) throw new Error("Please select a file.");
 
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = `${activeCohortId}/${activeGroupId ? `groups/${activeGroupId}/` : ""}${crypto.randomUUID()}-${safeName}`;
+    const path = `${scope.cohortId}/${scope.groupId ? `groups/${scope.groupId}/` : ""}${crypto.randomUUID()}-${safeName}`;
 
     const { error } = await db.storage
       .from("learning-content")
@@ -689,56 +659,41 @@
 
   async function saveResource(event) {
     event.preventDefault();
-
-    const file = $("resource-file").files[0];
-    const rawUrls = $("resource-urls")?.value || "";
-
+    if (!isManager()) return;
+    const scope = saveScope(event); if (!scope) return;
     try {
-      let storagePath = null;
-      let externalUrl = null;
-      let links = [];
-
-      links = rawUrls.split(/\r?\n/).map(url => url.trim()).filter(Boolean);
+      const file = $("resource-file").files[0];
+      const links = ($("resource-urls").value || "").split(/\r?\n/).map(url => url.trim()).filter(Boolean);
+      const payload = {cohort_id:scope.cohortId, group_id:scope.groupId || null,
+        lesson_id:$("resource-lesson").value,title:$("resource-title").value.trim(),
+        description:$("resource-description").value.trim() || null,
+        resource_type:file ? "file" : "link",storage_path:null,external_url:links[0] || null,
+        links,is_published:true,created_by:scope.userId};
+      if (!payload.title) throw new Error("Enter a resource title.");
+      if (!lessons.some(l => l.id === payload.lesson_id)) throw new Error("Select a lesson in the current scope.");
       if (!file && !links.length) throw new Error("Upload a PDF, add at least one link, or provide both.");
       if (file && file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) throw new Error("Only PDF files are accepted for learning resources.");
       if (links.length > 5) throw new Error("A resource can contain a maximum of five links.");
       links.forEach(validateHttpsUrl);
-      if (file) storagePath = await uploadFile(file);
-      externalUrl = links[0] || null;
-
-      const payload = {
-        cohort_id: activeCohortId,
-        group_id: activeGroupId || null,
-        lesson_id: $("resource-lesson").value,
-        title: $("resource-title").value.trim(),
-        description: $("resource-description").value.trim() || null,
-        resource_type: storagePath ? "file" : "link",
-        storage_path: storagePath,
-        external_url: externalUrl,
-        links,
-        is_published: true,
-        created_by: user.id
-      };
-
-      if (!payload.title) throw new Error("Enter a resource title.");
-
+      if (file) payload.storage_path = await uploadFile(file,scope);
+      if (!sameContext(scope)) return;
       const { error } = await db.from("learning_resources").insert(payload);
       if (error) throw error;
-
-      await loadCohortContent();
-      setMessage("Learning resource added.");
+      await saved(scope,"Learning resource added.");
     } catch (error) {
-      setMessage("Resource could not be saved: " + error.message, true);
-    }
+      saveError(scope,"Resource could not be saved: "+error.message);
+    } finally { if (scope.submit) scope.submit.disabled=false; }
   }
 
   async function saveSession(event) {
     event.preventDefault();
+    if (!isManager()) return;
 
     const start = new Date($("session-start").value + ":00+01:00");
     const end = new Date($("session-end").value + ":00+01:00");
     const url = $("session-url").value.trim();
     const platform = $("session-platform").value;
+    const scope = saveScope(event); if (!scope) return;
 
     try {
       validateHttpsUrl(url);
@@ -784,40 +739,43 @@
         throw new Error("This group already has a scheduled session during that time. Choose another time.");
       }
 
+      if (!sameContext(scope)) return;
       const { error } = await db.from("live_sessions").insert(payload);
       if (error) throw error;
 
-      await loadCohortContent();
-      setMessage("Live session scheduled.");
+      await saved(scope,"Live session scheduled.");
     } catch (error) {
-      setMessage("Session could not be scheduled: " + error.message, true);
-    }
+      saveError(scope,"Session could not be scheduled: " + error.message);
+    } finally { if (scope.submit) scope.submit.disabled=false; }
   }
 
   async function saveRecording(event) {
     event.preventDefault();
 
     const form = event.currentTarget;
-    const sessionId = form.dataset.recordingSession;
+    const sessionId = form.querySelector('[name="session"]').value;
+    if (!sessions.some(s => s.id === sessionId && canManageItem(s))) return setMessage("Select a session in the current scope.", true);
     const type = form.querySelector('[name="type"]').value;
     const title = form.querySelector('[name="title"]').value.trim();
     const url = form.querySelector('[name="url"]').value.trim();
     const password = form.querySelector('[name="password"]')?.value.trim() || "";
     const file = form.querySelector('[name="file"]').files[0];
+    const scope = saveScope(event); if (!scope) return;
 
     try {
+      if (!title) throw new Error("Enter a recording title.");
       let storagePath = null;
       let externalUrl = null;
 
       if (type === "file") {
         if (!file) throw new Error("Select a recording file.");
-        storagePath = await uploadFile(file);
+        storagePath = await uploadFile(file,scope);
       } else {
         validateHttpsUrl(url);
         externalUrl = url;
       }
 
-      if (!title) throw new Error("Enter a recording title.");
+      if (!sameContext(scope)) return;
 
       const { error } = await db.from("recordings").insert({
         session_id: sessionId,
@@ -827,16 +785,15 @@
         external_url: externalUrl,
         access_password: type === "link" ? (password || null) : null,
         is_published: true,
-        created_by: user.id
+        created_by: scope.userId
       });
 
       if (error) throw error;
 
-      await loadCohortContent();
-      setMessage("Recording added.");
+      await saved(scope,"Recording added.");
     } catch (error) {
-      setMessage("Recording could not be saved: " + error.message, true);
-    }
+      saveError(scope,"Recording could not be saved: " + error.message);
+    } finally { if (scope.submit) scope.submit.disabled=false; }
   }
 
   function validateHttpsUrl(value) {
@@ -886,48 +843,51 @@
     }
   }
 
-  window.addEventListener("gk:admin-preview-change", async event => {
+  function resetWorkspace() {
+    contextGeneration++; contentGeneration++;
+    getRoot()?.remove();
+    cohorts = []; groups = []; lessons = []; resources = []; sessions = []; recordings = [];
+    activeCohortId = ""; activeGroupId = ""; activeSection = "lessons";
+    editingLessonId = null; loaded = false; pendingScope = null;
+  }
+
+  window.addEventListener("gk:open-learning", event => {
+    if (previewActive || !user) return;
     const detail = event.detail || {};
-    if (!detail.active) {
-      previewActive = false;
-      role = realRole;
-      user = realUser;
-      groups = [];
-      cohorts = [];
-      activeCohortId = "";
-      activeGroupId = "";
-      const host = $("admin-preview-workspace");
-      if (host) host.replaceChildren();
-      try { await loadCohorts(); }
-      catch (error) { const el = $("dashboard-message"); if (el) { el.textContent = "Could not restore the administrator learning workspace: " + error.message; el.classList.add("error"); } }
-      return;
-    }
-    previewActive = true;
-    role = detail.role;
-    user = detail.user;
-    window.GK_PREVIEW_CONTEXT = { ...detail, cohortName: detail.cohortName };
-    db = window.GK_PORTAL_DB;
-    try { await loadCohorts(); } catch (error) { const el = $("preview-message"); if (el) el.textContent = "Preview could not load: " + error.message; }
+    if (!cohorts.length) { pendingScope = detail; return; }
+    if (!cohorts.some(c => c.id === detail.cohortId)) return;
+    activeCohortId = detail.cohortId; activeGroupId = detail.groupId || "";
+    syncScopeControls();
+    loadCohortContent();
+  });
+
+  window.addEventListener("gk:admin-preview-change", async event => {
+    if (realRole !== "administrator" || !realUser) return;
+    const detail = event.detail || {};
+    resetWorkspace();
+    previewActive = Boolean(detail.active);
+    role = previewActive ? detail.role : realRole;
+    user = previewActive ? detail.user : realUser;
+    if (previewActive) window.GK_PREVIEW_CONTEXT = detail;
+    try { await loadCohorts(); }
+    catch (error) { const el = $(previewActive ? "preview-message" : "dashboard-message"); if (el) el.textContent = "Could not load the learning workspace: " + error.message; }
   });
 
   window.addEventListener("gk:portal-ready", async event => {
-    if (window.GK_CONTENT_INITIALISED) return;
-
+    const nextRole = event.detail?.role, nextUser = event.detail?.user;
+    if (!nextUser || !["administrator", "mentor", "mentee"].includes(nextRole)) return;
+    if (realUser?.id === nextUser.id && realRole === nextRole && getRoot() && !previewActive) return;
     db = window.GK_PORTAL_DB;
-    role = event.detail?.role;
-    user = event.detail?.user;
-    realRole = role;
-    realUser = user;
-
-    if (!db || !user ||
-        !["administrator", "mentor", "mentee"].includes(role)) return;
-
-    window.GK_CONTENT_INITIALISED = true;
-
-    try {
-      await loadCohorts();
-    } catch (error) {
-      setMessage("Could not load cohorts: " + error.message, true);
+    if (!db) return;
+    resetWorkspace();
+    role = realRole = nextRole; user = realUser = nextUser; previewActive = false;
+    if (!window.GK_CONTENT_INITIALISED) {
+      window.GK_CONTENT_INITIALISED = true;
+      db.auth.onAuthStateChange(event => {
+        if (event === "SIGNED_OUT") { resetWorkspace(); user = realUser = null; role = realRole = null; previewActive = false; }
+      });
     }
+    try { await loadCohorts(); }
+    catch (error) {const el=$("dashboard-message");if(el){el.textContent="Could not load cohorts: "+error.message;el.classList.add("error");}}
   });
 })();

@@ -1,0 +1,33 @@
+/* Installable portal controls share existing GeoKloud colors and typography. */
+[data-install-app][hidden], #pwa-mobile-nav[hidden], #pwa-offline-notice[hidden]{display:none!important}
+.auth-card .pwa-install-button{width:100%;margin-top:12px;text-align:center;font-size:13px;box-shadow:none}
+.main-menu .pwa-install-button{padding:12px 16px;text-align:left;font-size:13px}
+.pwa-offline-notice{position:relative;margin:0 0 12px;padding:10px 13px;border:1px solid #e9c982;border-radius:10px;background:#fff7e6;color:#754207;font-size:13px;line-height:1.45}
+.pwa-install-dialog{width:min(460px,calc(100% - 30px));max-height:calc(100% - 32px);padding:22px;overflow:auto;border:1px solid #dce4f5;border-radius:18px;background:#fff;color:#061239;box-shadow:0 18px 65px #06123930}
+.pwa-install-dialog::backdrop{background:#06123988}
+.pwa-install-dialog:not([open]){display:none}
+.pwa-dialog-heading{display:flex;align-items:center;gap:13px;margin:0 0 16px}
+.pwa-dialog-heading img{border:1px solid #dce4f5;border-radius:13px;flex:0 0 auto}
+.pwa-dialog-heading h2{font-size:20px;line-height:1.25;margin:0 0 4px}
+.pwa-dialog-heading p,.pwa-instructions p{font-size:13px;line-height:1.6;color:#4b5b7a;margin:0}
+.pwa-instructions{display:grid;gap:11px;margin:0 0 15px}
+.pwa-instructions section{padding:12px;border-radius:11px;border:1px solid #e0e8f5;background:#f8faff}
+.pwa-instructions h3{margin:0 0 4px;font-size:14px}
+.pwa-install-dialog>button{width:100%;padding:11px 16px}
+#pwa-install-status:empty{display:none}
+.pwa-mobile-nav{display:none}
+@media(max-width:760px){
+  .dashboard{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  .pwa-mobile-nav:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;z-index:850;left:0;right:0;bottom:0;gap:5px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #dce4f5;box-shadow:0 -6px 25px #0612390c}
+  .pwa-mobile-nav button{min-width:0;min-height:44px;font-size:13px;line-height:1.3;padding:8px 5px;background:#fff;color:#4b5b7a;border-radius:10px;border:1px solid transparent;box-shadow:none}
+  .pwa-mobile-nav button:hover{background:#f4f7fd;transform:none;box-shadow:none}
+  .pwa-mobile-nav button.is-current{background:#eaf2ff;border-color:#c9dcfb;color:#0b2fa0;font-weight:800}
+  .chat-compose{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+}
+@media(display-mode:standalone){
+  html{overscroll-behavior-y:contain}
+  .page-shell{min-height:100vh}
+}
+@media(prefers-reduced-motion:reduce){
+  .pwa-mobile-nav button,.pwa-install-button{transition:none}
+}
