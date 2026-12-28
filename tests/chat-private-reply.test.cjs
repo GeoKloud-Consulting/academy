@@ -28,6 +28,7 @@ const db={
  auth:{onAuthStateChange:cb=>{signout=cb}},
  async rpc(name,args){
   calls.push({name,args});
+  if(name==='get_chat_email_preference')return {data:true};
   if(name==='list_portal_chat_options')return {data:[group,direct]};
   if(name==='get_or_create_chat_room')return {data:args.p_room_type==='mentors_cohort'?'group':'direct'};
   if(name==='get_chat_sender_names')return {data:[{sender_id:'samson',full_name:'Samson'},{sender_id:'kingsley',full_name:'Kingsley'}]};

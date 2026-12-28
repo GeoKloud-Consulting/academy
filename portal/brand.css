@@ -587,3 +587,8 @@ a:focus-visible {
 .chat-message-actions{flex-wrap:wrap;justify-content:flex-end}
 .chat-message-actions [data-private-reply-message]{color:var(--gk-royal);font-weight:650}
 .chat-reply-quote small,.chat-reply-preview small{font-size:11px;color:var(--gk-muted)}
+
+/* Chat email preference */
+.chat-email-preference{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--gk-muted);font-size:13px;font-weight:600;cursor:pointer;width:max-content;max-width:100%}
+.chat-email-preference input{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--gk-royal);flex:0 0 16px}
+.chat-email-preference-status:not(:empty){display:block;margin-top:4px;font-size:11px;color:var(--gk-muted)}

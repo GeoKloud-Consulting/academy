@@ -14,9 +14,46 @@ function clearConversation(){navigationToken++;activeRoom=null;activeOption=null
 function open(){
  clearConversation();options=[];newChatMode=false;$("chat-search").value="";$("chat-new-chat").textContent="New chat";renderList();
  $("chat-panel").classList.remove("hidden");$("chat-widget").classList.add("chat-open");$("chat-conversation-view").classList.add("hidden");$("chat-list-view").classList.remove("hidden");
- loadOptions().catch(e=>status(e.message,true));
+ loadOptions().catch(e=>status(e.message,true));loadEmailPreference();
 }
 function close(){rememberDraft();clearConversation();$("chat-panel").classList.add("hidden");$("chat-widget").classList.remove("chat-open");}
+let savedEmailPreference=null,preferenceRequest=0;
+function resetEmailPreference(){
+ preferenceRequest++;savedEmailPreference=null;
+ const input=$("chat-email-notifications"),hint=$("chat-email-preference-status");
+ if(input){input.checked=false;input.disabled=true;}
+ if(hint)hint.textContent="";
+}
+async function loadEmailPreference(){
+ if(!user)return;
+ const input=$("chat-email-notifications"),hint=$("chat-email-preference-status");
+ if(!input||!hint)return;
+ const callerId=user.id,token=++preferenceRequest;
+ input.disabled=true;hint.textContent="";
+ try{
+  const {data,error}=await db.rpc("get_chat_email_preference");if(error)throw error;
+  if(user?.id!==callerId||token!==preferenceRequest)return;
+  if(typeof data!=="boolean")throw new Error("Notification preference unavailable");
+  savedEmailPreference=data;input.checked=data;input.disabled=false;
+ }catch(_){
+  if(user?.id===callerId&&token===preferenceRequest){savedEmailPreference=null;input.checked=false;input.disabled=true;hint.textContent="Email preferences are currently unavailable.";}
+ }
+}
+async function saveEmailPreference(){
+ const input=$("chat-email-notifications"),hint=$("chat-email-preference-status");
+ if(!user||savedEmailPreference===null||input.disabled)return;
+ const callerId=user.id,token=++preferenceRequest,previous=savedEmailPreference,requested=input.checked;
+ input.disabled=true;hint.textContent="";
+ try{
+  const {data,error}=await db.rpc("set_chat_email_preference",{p_enabled:requested});if(error)throw error;
+  if(user?.id!==callerId||token!==preferenceRequest)return;
+  if(typeof data!=="boolean")throw new Error("Notification preference unavailable");
+  savedEmailPreference=data;input.checked=data;hint.textContent=data?"Email notifications enabled.":"Email notifications disabled.";
+ }catch(_){
+  if(user?.id===callerId&&token===preferenceRequest){savedEmailPreference=previous;input.checked=previous;hint.textContent="Could not save the preference. Please try again.";}
+ }finally{if(user?.id===callerId&&token===preferenceRequest)input.disabled=false;}
+}
+
 function optionFromDirectory(row){
  const fullLabel=String(row.label||"Conversation"),separator=fullLabel.lastIndexOf(" · ");
  const shortLabel=cohortDirectKinds.has(row.room_type)&&separator>0?fullLabel.slice(0,separator):fullLabel;
@@ -156,6 +193,7 @@ async function sendMessage(e){
 }
 function showList(){rememberDraft();clearConversation();newChatMode=false;$("chat-new-chat").textContent="New chat";$("chat-conversation-view").classList.add("hidden");$("chat-list-view").classList.remove("hidden");loadOptions().catch(e=>status(e.message,true));}
 function bind(){
+ $("chat-email-notifications")?.addEventListener("change",saveEmailPreference);
  $("chat-search").addEventListener("input",renderList);
  $("open-chats").addEventListener("click",open);$("chat-new-chat").addEventListener("click",()=>{newChatMode=!newChatMode;$("chat-new-chat").textContent=newChatMode?"All chats":"New chat";renderList();});$("chat-close").addEventListener("click",close);$("chat-back").addEventListener("click",showList);
  $("chat-room-options").addEventListener("click",e=>{const b=e.target.closest("[data-chat-option]");if(b)selectOption(Number(b.dataset.chatOption)).catch(x=>status(x.message,true));});
@@ -165,5 +203,5 @@ function bind(){
  $("chat-reply-preview").addEventListener("click",e=>{if(e.target.closest("#chat-cancel-reply")){replyTarget=null;renderReplyPreview();}});
  $("chat-messages").addEventListener("click",e=>{const star=e.target.closest("[data-star-message]"),pin=e.target.closest("[data-pin-message]"),reply=e.target.closest("[data-reply-message]"),privateReply=e.target.closest("[data-private-reply-message]");const task=privateReply?beginPrivateReply(privateReply.dataset.privateReplyMessage):star?toggleStar(star.dataset.starMessage):pin?togglePin(pin.dataset.pinMessage):reply?beginReply(reply.dataset.replyMessage):null;if(task?.catch)task.catch(err=>status(err.message,true));});
 }
-window.addEventListener("gk:portal-ready",e=>{if(user&&user.id!==e.detail?.user?.id){close();drafts.clear();options=[];renderList();}db=window.GK_PORTAL_DB;user=e.detail?.user;$("chat-widget").classList.remove("hidden");if(!window.GK_CHAT_BOUND){bind();db.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"){close();drafts.clear();user=null;options=[];renderList();}});window.GK_CHAT_BOUND=true;}});
+window.addEventListener("gk:portal-ready",e=>{if(user&&user.id!==e.detail?.user?.id){close();resetEmailPreference();drafts.clear();options=[];renderList();}db=window.GK_PORTAL_DB;user=e.detail?.user;$("chat-widget").classList.remove("hidden");if(!window.GK_CHAT_BOUND){bind();db.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"){close();resetEmailPreference();drafts.clear();user=null;options=[];renderList();}});window.GK_CHAT_BOUND=true;}});
 })();

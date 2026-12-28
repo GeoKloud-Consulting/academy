@@ -24,9 +24,11 @@ const opts = [
  {label:'Alex · Cohort 4',room_type:'mentor_peer',cohort_id:'c4',peer_id:'alex'}
 ];
 const rpcCalls=[];
-let user={id:'mentor1'},signout;
+let user={id:'mentor1'},signout,emailPreference=true;
 const db={auth:{onAuthStateChange:cb=>{signout=cb}},rpc:async (name,args)=>{
  rpcCalls.push({name,args});
+ if(name==='get_chat_email_preference')return {data:emailPreference};
+ if(name==='set_chat_email_preference'){emailPreference=args.p_enabled;return {data:emailPreference};}
  if(name==='list_portal_chat_options')return {data:opts};
  if(name==='get_or_create_chat_room')return {data:'r1'};
  if(name==='get_chat_sender_names')return {data:[]};
@@ -39,6 +41,12 @@ const ctx={window,document:{getElementById},setInterval:()=>1,clearInterval:()=>
  handlers.get('gk:portal-ready')({detail:{user,role:'mentor'}});
  handlers.get('open-chats:click')();
  await new Promise(resolve=>setImmediate(resolve));
+ const pref=getElementById('chat-email-notifications');
+ assert.equal(pref.checked,true);assert.equal(pref.disabled,false);
+ pref.checked=false;
+ await handlers.get('chat-email-notifications:change')();
+ assert.equal(emailPreference,false);
+ assert.equal(pref.checked,false);assert.equal(pref.disabled,false);
  let html=getElementById('chat-room-options').innerHTML;
  assert.ok(html.indexOf('Other Mentors')<html.indexOf('Mentee One'));
  assert.ok(html.includes('Other Mentors · Cohort 3'));
