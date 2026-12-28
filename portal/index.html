@@ -16,12 +16,12 @@
   <link rel="stylesheet" href="/portal/brand.css?v=20261228-workspace">
   <link rel="stylesheet" href="/portal/performance.css?v=20261228-performance">
   <link rel="stylesheet" href="/portal/pwa.css?v=20261228-push">
-  <link rel="stylesheet" href="/portal/interface.css?v=20261228-premium">
+  <link rel="stylesheet" href="/portal/interface.css?v=20261228-profile-phone">
   <script src="/portal/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/portal/pwa.js?v=20261228-pwa" defer></script>
   <script src="/portal/push.js?v=20261228-push" defer></script>
-  <script src="/portal/app.js?v=20261228-premium" defer></script>
+  <script src="/portal/app.js?v=20261228-profile-phone" defer></script>
   <script src="/portal/admin.js?v=20261228-premium" defer></script>
   <script src="/portal/weekly-tasks.js?v=20261228-task-entry" defer></script>
   <script src="/portal/content.js?v=20261228-premium" defer></script>
@@ -81,8 +81,24 @@
             <section id="profile-panel" class="profile-panel hidden" aria-label="My profile">
               <h3 id="profile-name">My profile</h3><p id="profile-email" class="muted"></p>
               <form id="profile-form">
-                <label for="profile-phone">Phone number</label><input id="profile-phone" type="tel" autocomplete="tel" placeholder="Enter your phone number">
-                <button type="submit">Save profile</button>
+                <div id="profile-phone-entry" class="profile-phone-fields">
+                  <div class="profile-phone-code">
+                    <label for="profile-country-code">Country code</label>
+                    <input id="profile-country-code" type="tel" inputmode="tel" autocomplete="tel-country-code" maxlength="4" placeholder="+234" aria-describedby="profile-phone-hint" required>
+                  </div>
+                  <div class="profile-phone-national">
+                    <label for="profile-phone">Phone number</label>
+                    <input id="profile-phone" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="24" placeholder="803 123 4567" aria-describedby="profile-phone-hint" required>
+                  </div>
+                </div>
+                <p id="profile-phone-legacy" class="profile-phone-note" hidden></p>
+                <p id="profile-phone-hint" class="profile-phone-note">Include your international country code and omit any domestic dialling prefix where applicable. Once saved, your number cannot be edited.</p>
+                <button id="profile-phone-save" type="submit">Save and lock number</button>
+                <div id="profile-phone-locked" class="profile-phone-locked" hidden>
+                  <div class="profile-phone-locked-heading"><label for="profile-phone-display">Phone number</label><span class="profile-phone-lock-status">Locked</span></div>
+                  <input id="profile-phone-display" type="tel" readonly aria-describedby="profile-phone-lock-note">
+                  <p id="profile-phone-lock-note" class="profile-phone-note">Your saved phone number cannot be changed.</p>
+                </div>
               </form>
               <form id="profile-password-form">
                 <h4>Change password</h4>

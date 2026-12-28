@@ -18,6 +18,8 @@
   const passwordChangeButton = document.getElementById("password-change-button");
   const passwordLogoutButton = document.getElementById("password-logout-button");
   let activeProfile = null;
+  let profilePhoneLocked = false;
+  let profilePhoneSaving = false;
 
   const setMessage = (element, message, isError = false) => {
     element.textContent = message;
@@ -358,7 +360,8 @@ function showLogin() {
     activeProfile = profile;
     document.getElementById("profile-name").textContent = profile.full_name || "Portal user";
     document.getElementById("profile-email").textContent = user.email || "";
-    document.getElementById("profile-phone").value = user.user_metadata?.phone_number || "";
+    renderProfilePhone(user.user_metadata?.phone_number);
+    setMessage(document.getElementById("profile-message"), "");
     const displayName = profile.full_name || user.email || "Portal user";
 
     document.getElementById("welcome-title").textContent =
@@ -488,13 +491,85 @@ function showLogin() {
     const open = panel.classList.toggle("hidden") === false;
     document.getElementById("profile-toggle").setAttribute("aria-expanded", String(open));
   });
-  document.getElementById("profile-form").addEventListener("submit", async event => {
+  // The auth.users trigger is the authoritative lock; the UI mirrors its state.
+  function isLockedProfilePhone(value) {
+    return typeof value === "string" && value === value.trim() && /^[+][1-9][0-9]{6,14}$/.test(value);
+  }
+
+  function formatProfilePhone(countryCode, nationalNumber) {
+    const code = countryCode.trim().replace(/^[+]/, "");
+    const national = nationalNumber.trim().replace(/[ ()-]/g, "");
+    if (!/^[1-9][0-9]{0,2}$/.test(code) || !/^[0-9]+$/.test(national)) return null;
+    const formatted = "+" + code + national;
+    return isLockedProfilePhone(formatted) ? formatted : null;
+  }
+
+  function renderProfilePhone(savedValue) {
+    const code = document.getElementById("profile-country-code");
+    const number = document.getElementById("profile-phone");
+    const legacy = document.getElementById("profile-phone-legacy");
+    const save = document.getElementById("profile-phone-save");
+    const oldNumber = typeof savedValue === "string" ? savedValue.trim() : "";
+    profilePhoneLocked = isLockedProfilePhone(savedValue);
+    document.getElementById("profile-phone-entry").hidden = profilePhoneLocked;
+    document.getElementById("profile-phone-hint").hidden = profilePhoneLocked;
+    document.getElementById("profile-phone-locked").hidden = !profilePhoneLocked;
+    document.getElementById("profile-phone-display").value = profilePhoneLocked ? savedValue : "";
+    code.disabled = profilePhoneLocked;
+    number.disabled = profilePhoneLocked;
+    code.value = "";
+    // Legacy local numbers can be completed once; never guess their country.
+    number.value = !profilePhoneLocked && /^[0-9 ()-]+$/.test(oldNumber) ? oldNumber : "";
+    legacy.hidden = profilePhoneLocked || !oldNumber;
+    legacy.textContent = legacy.hidden ? "" : "Previous entry: " + oldNumber + ". Add the country code and confirm the full number.";
+    save.hidden = profilePhoneLocked;
+    save.disabled = profilePhoneLocked || profilePhoneSaving;
+  }
+
+  async function saveProfilePhone(event) {
     event.preventDefault();
-    const phone_number = document.getElementById("profile-phone").value.trim();
+    if (profilePhoneLocked || profilePhoneSaving || !activeProfile) return;
     const status = document.getElementById("profile-message");
-    const { error } = await db.auth.updateUser({ data: { phone_number } });
-    setMessage(status, error ? error.message : "Profile updated.");
-  });
+    const save = document.getElementById("profile-phone-save");
+    const phone_number = formatProfilePhone(
+      document.getElementById("profile-country-code").value,
+      document.getElementById("profile-phone").value
+    );
+    if (!phone_number) return setMessage(status, "Enter a valid country code and phone number (7–15 digits in total).", true);
+    if (!window.confirm("Save " + phone_number + " permanently? You will not be able to edit it after saving.")) return;
+    const accountId = activeProfile.id;
+    profilePhoneSaving = true;
+    save.disabled = true;
+    save.textContent = "Saving…";
+    setMessage(status, "");
+    try {
+      const { data, error } = await db.auth.updateUser({ data: { phone_number } });
+      if (activeProfile?.id !== accountId) return;
+      if (error) {
+        // Another device may have saved the number first; read the current value.
+        const { data: current } = await db.auth.getUser();
+        if (activeProfile?.id !== accountId) return;
+        if (current?.user?.id === accountId && isLockedProfilePhone(current.user.user_metadata?.phone_number)) {
+          renderProfilePhone(current.user.user_metadata.phone_number);
+          return setMessage(status, "Your phone number is already saved and locked.");
+        }
+        return setMessage(status, "Could not save your phone number. Please try again.", true);
+      }
+      if (data?.user?.id !== accountId || !isLockedProfilePhone(data.user.user_metadata?.phone_number)) {
+        return setMessage(status, "Your phone number could not be confirmed. Refresh and check your profile.", true);
+      }
+      renderProfilePhone(data.user.user_metadata.phone_number);
+      setMessage(status, "Phone number saved and locked.");
+    } catch (_) {
+      if (activeProfile?.id === accountId) setMessage(status, "Could not save your phone number. Please check your connection.", true);
+    } finally {
+      profilePhoneSaving = false;
+      save.textContent = "Save and lock number";
+      if (activeProfile?.id === accountId) save.disabled = profilePhoneLocked;
+    }
+  }
+
+  document.getElementById("profile-form").addEventListener("submit", saveProfilePhone);
   document.getElementById("profile-password-form").addEventListener("submit", async event => {
     event.preventDefault();
     const password = document.getElementById("profile-new-password").value;
@@ -569,10 +644,16 @@ function showLogin() {
     }
   }
 
-  db.auth.onAuthStateChange(event => {
+  db.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_OUT") {
+      activeProfile = null;
+      profilePhoneSaving = false;
+      renderProfilePhone(null);
       window.dispatchEvent(new Event("gk:portal-signed-out"));
       showLogin();
+    } else if (event === "USER_UPDATED" && activeProfile?.id === session?.user?.id &&
+               isLockedProfilePhone(session?.user?.user_metadata?.phone_number)) {
+      renderProfilePhone(session.user.user_metadata.phone_number);
     }
   });
 
