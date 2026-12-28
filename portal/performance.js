@@ -4,9 +4,9 @@
   const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
   const text=escapeHTML;
   const count=value=>Number.isFinite(Number(value))?Number(value):0;
-  const labels={attended:"Attended",awaiting_review:"Awaiting mentor review",assignment_or_account_pending:"Assignment / account pending",overdue:"Overdue — action needed",pending:"Pending",monitoring:"Monitoring",contacted:"Contacted",resolved:"Resolved",recommend_disengagement:"Recommend disengagement",assigned:"Assigned",in_progress:"In progress",completed:"Completed",exempted:"Exempted"};
+  const labels={attended:"Attended",awaiting_task:"Task not yet assigned",awaiting_review:"Awaiting mentor review",assignment_or_account_pending:"Assignment / account pending",overdue:"Overdue — action needed",pending:"Pending",monitoring:"Monitoring",contacted:"Contacted",resolved:"Resolved",recommend_disengagement:"Recommend disengagement",assigned:"Assigned",in_progress:"In progress",completed:"Completed",exempted:"Exempted"};
   const status=value=>labels[value]||String(value||"Not reviewed").replace(/_/g," ");
-  const badge=value=>`<span class="perf-badge ${["attended","completed","resolved"].includes(value)?"good":value==="overdue"||value==="recommend_disengagement"?"bad":value==="awaiting_review"||value==="assignment_or_account_pending"?"warn":""}">${text(status(value))}</span>`;
+  const badge=value=>`<span class="perf-badge ${["attended","completed","resolved"].includes(value)?"good":value==="overdue"||value==="recommend_disengagement"?"bad":value==="awaiting_review"||value==="awaiting_task"||value==="assignment_or_account_pending"?"warn":""}">${text(status(value))}</span>`;
   const stamp=value=>value?new Date(value).toLocaleString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"})+" WAT":"Not set";
   const day=value=>value?new Date(new Date(value).getTime()-1000).toLocaleDateString("en-NG",{timeZone:"Africa/Lagos",dateStyle:"medium"}):"Not set";
   const empty=value=>`<p class="perf-empty">${text(value)}</p>`;
@@ -28,41 +28,59 @@
   const table=(headers,rows)=>rows.length?`<div class="perf-table-scroll"><table class="perf-table"><thead><tr>${headers.map(h=>`<th scope="col">${text(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:empty("No records in this scope yet.");
   const activeLearners=s=>(s.report?.learners||[]).filter(l=>l.enrolment_status==="active"&&l.account_status==="active");
   const sums=(rows,key)=>rows.reduce((a,l)=>a+count(l[key]),0);
-  const progress=l=>l.attendance_percent==null?"—":count(l.attendance_percent)+"%";
-  const taskProgress=l=>`${count(l.approved_tasks)}/${count(l.required_tasks)}`;
+  const publishedCount=l=>count(l.published_lessons);
+  const attendedCount=l=>count(l.attended_lessons);
+  const pendingCount=l=>count(l.pending_lesson_reviews??l.pending_reviews);
+  const lessonPercent=l=>l.lesson_attendance_percent;
+  const percentLabel=percentage=>percentage==null?"—":count(percentage)+"%";
+  const progress=l=>l.published_lessons===undefined?"—":
+    `${attendedCount(l)}/${publishedCount(l)} · ${percentLabel(lessonPercent(l))}`;
+  const attendanceTotals=rows=>{
+    const published=rows.reduce((total,l)=>total+publishedCount(l),0);
+    const attended=rows.reduce((total,l)=>total+attendedCount(l),0);
+    return {published,attended,percentage:published?Math.round(1000*attended/published)/10+"%":"—"};
+  };
   function overview(s){
-    const all=s.report.learners||[],rows=s.role==="mentee"?all:activeLearners(s),attended=sums(rows,"attended_weeks"),assessed=sums(rows,"assessed_weeks");
-    const percentage=assessed?Math.round(1000*attended/assessed)/10+"%":"—";
+    const all=s.report.learners||[],rows=s.role==="mentee"?all:activeLearners(s);
+    if(all.some(l=>l.published_lessons===undefined))return empty("The published-lesson attendance update has not been applied to the database yet.");
+    const {published,attended,percentage}=attendanceTotals(rows);
     const stats=s.role==="mentee"?[
-      ["Task-based attendance",percentage,`${attended} of ${assessed} assessed weeks`],
-      ["Approved tasks",`${sums(rows,"approved_tasks")}/${sums(rows,"required_tasks")}`,"Across published weekly tasks"],
-      ["Awaiting review",sums(rows,"pending_reviews"),"Submitted tasks"],
+      ["Task-based attendance",`${attended}/${published}`,`${percentage} of published lessons`],
+      ["Published lessons",published,"One class per published lesson"],
+      ["Awaiting review",rows.reduce((n,l)=>n+pendingCount(l),0),"Submitted tasks"],
       ["Overdue weeks",sums(rows,"overdue_weeks"),"Your action required"]
     ]:[
-      ["Active mentees",rows.length,"Current enrolments / accounts"],["Task-based attendance",percentage,`${attended} of ${assessed} assessed learner-weeks`],
-      ["Awaiting reviews",sums(rows,"pending_reviews"),"Submitted tasks"],["Needs attention",rows.filter(l=>l.at_risk).length,`${s.report.risk_weeks}+ overdue weeks`]
+      ["Active mentees",rows.length,"Current enrolments / accounts"],
+      ["Task-based attendance",`${attended}/${published}`,`${percentage} of applicable learner-lessons`],
+      ["Awaiting reviews",rows.reduce((n,l)=>n+pendingCount(l),0),"Submitted tasks"],
+      ["Needs attention",rows.filter(l=>l.at_risk).length,`${s.report.risk_weeks}+ overdue weeks`]
     ];
     const upcoming=table(["Session","Starts","Ends"],(s.report.upcoming_sessions||[]).map(x=>[text(x.title),text(stamp(x.starts_at)),text(stamp(x.ends_at))]));
-    const explain='<p class="muted perf-explain">A week is attended only when all applicable weekly tasks are approved. Approved and final-submitted tasks count. Future weeks and weeks waiting solely on mentor approval are excluded from the assessed denominator. Overdue weeks require action by the mentee; unpublished or unassigned tasks do not create attendance penalties.</p>';
+    const explain='<p class="muted perf-explain">Each published lesson counts as one class. A class is attended when its task is approved or final-submitted. Drafts, deleted lessons and lessons outside the learner’s group do not count. Pending reviews and lessons without tasks are not overdue; disengagement review still uses numbered weeks past deadline that need mentee action.</p>';
     return `<div class="perf-grid">${stats.map(x=>metric(...x)).join("")}</div>${explain}${s.role!=="administrator"?'<button type="button" data-perf-action="learning">Open learning workspace</button>':""}
-      ${section(s.role==="mentee"?"Weekly attendance":"Mentee performance",s.role==="mentee"?weekTable(all[0]):learnerTable(s,all))}
+      ${section(s.role==="mentee"?"Lesson attendance":"Mentee performance",s.role==="mentee"?weekTable(all[0]):learnerTable(s,all))}
       ${section("Upcoming live sessions",upcoming)}`;
   }
   function weekTable(l){
-    if(!l)return empty("No enrolment or published task yet.");
-    return table(["Week","Approved tasks","Deadline (WAT)","Attendance"],(l.weeks||[]).map(w=>[
-      "Week "+text(w.week_number),`${text(w.approved)}/${text(w.required)}`,text(day(w.due_at)),badge(w.attendance)
-    ]));
+    if(!l)return empty("No enrolment or published lesson yet.");
+    if(Array.isArray(l.lessons)){
+      if(!l.lessons.length)return empty("No published lessons in this learning scope yet.");
+      return table(["Class","Lesson","Week","Deadline (WAT)","Attendance"],l.lessons.map((lesson,index)=>[
+        text(index+1),text(lesson.lesson_title),text("Week "+lesson.week_number),
+        text(lesson.has_task?day(lesson.due_at):"Not applicable"),badge(lesson.attendance)
+      ]));
+    }
+    return empty("The published-lesson attendance update has not been applied to the database yet.");
   }
   function learnerTable(s,rows){
     return `<div class="perf-filter"><label for="perf-search">Search mentees</label><input id="perf-search" type="search" placeholder="Name or group" value="${text(s.search)}"></div><div data-perf-learner-table>${learnerTableRows(s,rows)}</div>`;
   }
   function learnerTableRows(s,rows){
     const q=s.search.toLowerCase().trim();
-    return table(["Mentee","Group","Attendance","Approved","Awaiting review","Overdue weeks","Status",""],rows.filter(l=>!q||[l.mentee_name,l.group_name,l.mentor_name].join(" ").toLowerCase().includes(q)).map(l=>[
-      text(l.mentee_name),text(l.group_name||"Unassigned"),text(progress(l)),text(taskProgress(l)),text(l.pending_reviews),text(l.overdue_weeks),
+    return table(["Mentee","Group","Attendance (approved / published)","Awaiting review","Overdue weeks","Status",""],rows.filter(l=>!q||[l.mentee_name,l.group_name,l.mentor_name].join(" ").toLowerCase().includes(q)).map(l=>[
+      text(l.mentee_name),text(l.group_name||"Unassigned"),text(progress(l)),text(pendingCount(l)),text(l.overdue_weeks),
       l.enrolment_status!=="active"||l.account_status!=="active"?badge("inactive"):l.at_risk?'<span class="perf-badge bad">Needs review</span>':!l.mentor_available?badge("assignment_or_account_pending"):'<span class="perf-badge good">Active</span>',
-      `<button class="button-secondary" type="button" data-perf-action="weeks" data-id="${text(l.mentee_id)}">View weeks</button>`
+      `<button class="button-secondary" type="button" data-perf-action="weeks" data-id="${text(l.mentee_id)}">View lessons</button>`
     ]));
   }
   function mentors(s){
@@ -117,15 +135,16 @@
       <form data-perf-form="deadline" class="content-form perf-form"><label for="perf-week">Week number</label><input id="perf-week" name="week" type="number" required min="1" max="104"><label for="perf-due">Deadline date (leave blank to restore default)</label><input id="perf-due" name="due" type="date"><button type="submit">Save deadline</button></form>`+table(["Week","Custom due date"],d.map(w=>["Week "+text(w.week_number),text(w.due_date)])));
   }
   const tabsFor=role=>role==="administrator"?[["overview","Overview"],["mentors","Mentor performance"],["review","At-risk review"],["payback","Mentorship payback"],["feedback","Feedback"],["settings","Settings"]]:role==="mentor"?[["overview","My group performance"],["mentors","My mentor performance"],["payback","Payback"],["feedback","Feedback"]]:[["overview","My progress"],["payback","Payback"],["feedback","Feedback"]];
-  const base=s=>`<div class="perf-heading"><div><h2>${s.role==="mentee"?"My progress":"Performance & accountability"}</h2><p class="muted">Attendance is based on weekly task approval.</p></div><button type="button" class="button-secondary" data-perf-action="refresh">Refresh</button></div><p data-perf-message class="message" role="status" aria-live="polite"></p>`;
+  const base=s=>`<div class="perf-heading"><div><h2>${s.role==="mentee"?"My progress":"Performance & accountability"}</h2><p class="muted">Attendance is based on approved tasks for published lessons.</p></div><button type="button" class="button-secondary" data-perf-action="refresh">Refresh</button></div><p data-perf-message class="message" role="status" aria-live="polite"></p>`;
   function allCohorts(s){
     const rows=s.report.all_cohorts||[], active=rows.filter(c=>c.status==="active"||c.status==="upcoming");
-    const attended=sums(active,"attended_weeks"),assessed=sums(active,"assessed_weeks");
+    if(rows.some(c=>c.published_lessons===undefined))return empty("The published-lesson attendance update has not been applied to the database yet.");
+    const {published,attended,percentage}=attendanceTotals(active);
     return '<div class="perf-grid">'+[
       metric("Active enrolments",sums(active,"active_mentees"),"Active and upcoming cohorts"),
-      metric("Task-based attendance",assessed?Math.round(attended/assessed*1000)/10+"%":"—","Assessed weeks"),
+      metric("Task-based attendance",`${attended}/${published}`,`${percentage} of applicable learner-lessons`),
       metric("Awaiting reviews",sums(active,"pending_reviews")),metric("Needs attention",sums(active,"at_risk"))
-    ].join("")+'</div>'+section("All cohorts",table(["Cohort","Status","Active mentees","Attendance","Pending reviews","Needs attention",""],rows.map(c=>[
+    ].join("")+'</div>'+section("All cohorts",table(["Cohort","Status","Active mentees","Attendance (approved / published)","Pending reviews","Needs attention",""],rows.map(c=>[
       text(c.name),badge(c.status),text(c.active_mentees),text(progress(c)),text(c.pending_reviews),text(c.at_risk),
       `<button class="button-secondary" type="button" data-perf-action="open-cohort" data-id="${text(c.id)}">Open cohort</button>`
     ])));
@@ -144,7 +163,7 @@
     const selected=s.report.learners?.find(l=>l.mentee_id===s.learnerId);
     const content=({overview,mentors,review,payback,feedback,settings})[s.tab](s);
     s.root.innerHTML=header+`<nav class="perf-tabs" aria-label="Performance sections">${allowed.map(([id,label])=>`<button type="button" class="button-secondary ${s.tab===id?"is-active":""}" data-perf-action="tab" data-id="${id}" aria-pressed="${s.tab===id}">${text(label)}</button>`).join("")}</nav>`+
-      (s.tab==="overview"&&selected&&s.role!=="mentee"?section(selected.mentee_name+' · Weekly attendance',weekTable(selected)+'<button class="button-secondary" type="button" data-perf-action="close-weeks">Close weekly detail</button>'):"")+content;
+      (s.tab==="overview"&&selected&&s.role!=="mentee"?section(selected.mentee_name+' · Lesson attendance',weekTable(selected)+'<button class="button-secondary" type="button" data-perf-action="close-weeks">Close lesson detail</button>'):"")+content;
   }
   async function loadReport(s){
     if(!s.cohortId){s.report=null;render(s);return;}
@@ -163,16 +182,19 @@
   const csvCell=v=>{let x=String(v??"");if(/^[\s\x00-\x1f]*[=+\-@]/.test(x)||/^[\t\r\n]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
   function exportCsv(s){
     const report=s.report;if(!report||s.role==="mentee")return;
-    let rows=[["Cohort","Record","Name","Group","Week","Required tasks","Approved tasks","Attendance","Attendance %","Overdue weeks","Pending reviews","Completed sessions","Reviews completed","Average review hours"]];
+    if([...(report.learners||[]),...(report.all_cohorts||[])].some(row=>row.published_lessons===undefined))return msg(s,"Apply the published-lesson attendance migration before exporting.",true);
+    let rows=[["Cohort","Record","Name","Group","Lesson","Week","Published lessons","Attended lessons","Attendance","Attendance %","Overdue weeks","Pending reviews","Completed sessions","Reviews completed","Average review hours"]];
     if(s.cohortId==="all"){
-      rows=[["Cohort","Status","Active mentees","Attended weeks","Assessed weeks","Attendance %","Pending reviews","Needs attention"],
-        ...(report.all_cohorts||[]).map(c=>[c.name,c.status,c.active_mentees,c.attended_weeks,c.assessed_weeks,c.attendance_percent,c.pending_reviews,c.at_risk])];
+      rows=[["Cohort","Status","Active mentees","Attended learner-lessons","Published learner-lessons","Attendance %","Pending reviews","Needs attention"],
+        ...(report.all_cohorts||[]).map(c=>[c.name,c.status,c.active_mentees,attendedCount(c),publishedCount(c),lessonPercent(c),c.pending_reviews,c.at_risk])];
     }
     for(const l of report.learners||[]){
-      rows.push([report.cohort.name,"Mentee summary",l.mentee_name,l.group_name,"",l.required_tasks,l.approved_tasks,l.attended_weeks+"/"+l.assessed_weeks,l.attendance_percent,l.overdue_weeks,l.pending_reviews,"","",""]);
-      for(const w of l.weeks||[])rows.push([report.cohort.name,"Week",l.mentee_name,l.group_name,w.week_number,w.required,w.approved,status(w.attendance),"","","", "", "", ""]);
+      rows.push([report.cohort.name,"Mentee summary",l.mentee_name,l.group_name,"","",publishedCount(l),attendedCount(l),attendedCount(l)+"/"+publishedCount(l),lessonPercent(l),l.overdue_weeks,pendingCount(l),"","",""]);
+      if(Array.isArray(l.lessons)){
+        for(const lesson of l.lessons)rows.push([report.cohort.name,"Lesson",l.mentee_name,l.group_name,lesson.lesson_title,lesson.week_number,1,lesson.approved?1:0,status(lesson.attendance),"","","","","",""]);
+      }
     }
-    for(const m of report.mentors||[])rows.push([report.cohort.name,"Mentor",m.name,"","","","","","","",m.pending_reviews,m.sessions_completed,m.reviews_completed,m.avg_review_hours]);
+    for(const m of report.mentors||[])rows.push([report.cohort.name,"Mentor",m.name,"","","","","","","","",m.pending_reviews,m.sessions_completed,m.reviews_completed,m.avg_review_hours]);
     const blob=new Blob(["\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
     const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="academy-performance-"+s.cohortId.slice(0,8)+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }

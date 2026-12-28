@@ -379,7 +379,6 @@
             <button type="button" class="button-secondary content-delete" data-delete-lesson="${escapeHTML(lesson.id)}">Delete</button>
           </div>` : ""}
         </div>
-        <p class="content-status">Week ${escapeHTML(lesson.week_number ?? 1)}</p>
         <div class="lesson-body">${escapeHTML(lesson.content || "")}</div>
         ${lesson.weekly_task ? `<div class="panel-note"><strong>Task for the week</strong><p>${escapeHTML(lesson.weekly_task)}</p>${!previewActive && lesson.status === "published" ? `<button type="button" class="${role === "mentee" ? "" : "button-secondary"}" data-weekly-task-lesson="${escapeHTML(lesson.id)}">${role === "mentee" ? "Submit weekly task" : "View task submissions"}</button>` : ""}</div>` : ""}
       </article>
