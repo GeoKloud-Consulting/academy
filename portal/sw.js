@@ -46,3 +46,36 @@ self.addEventListener("fetch", event => {
     });
   }));
 });
+
+// Push messages carry only a kind and opaque job identifier; no sender,
+// cohort, message content or destination URL is exposed on a lock screen.
+self.addEventListener("push", event => {
+  event.waitUntil((async () => {
+    let payload = {};
+    try { payload = event.data?.json() || {}; } catch (_) {}
+    const valid = typeof payload.job === "string" && /^[a-f0-9]{32}$/.test(payload.job);
+    const body = payload.kind === "group"
+      ? "You have new group chat messages. Open the portal to read them."
+      : "You have a new chat message. Open the portal to read it.";
+    await self.registration.showNotification("GeoKloud Academy", {
+      body, icon: OFFLINE_ICON,
+      tag: valid ? "gk-push-" + payload.job : "gk-push-chat",
+      renotify: false
+    });
+  })());
+});
+
+self.addEventListener("notificationclick", event => {
+  if (!event.notification.tag.startsWith("gk-push-")) return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    const tabs = await self.clients.matchAll({type:"window",includeUncontrolled:true});
+    const existing = tabs.find(tab => {
+      const url = new URL(tab.url);
+      return url.origin === self.location.origin &&
+        (url.pathname === "/portal" || url.pathname.startsWith("/portal/"));
+    });
+    if (existing && "focus" in existing) return existing.focus();
+    return self.clients.openWindow("/portal/");
+  })());
+});
