@@ -594,3 +594,16 @@ a:focus-visible {
 .chat-email-preference{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--gk-muted);font-size:13px;font-weight:600;cursor:pointer;width:max-content;max-width:100%}
 .chat-email-preference input{width:16px;height:16px;min-height:0;margin:0;accent-color:var(--gk-royal);flex:0 0 16px}
 .chat-email-preference-status:not(:empty){display:block;margin-top:4px;font-size:11px;color:var(--gk-muted)}
+
+/* Consistent learning dashboard cards and direct workspace shortcuts. */
+#mentee-cohorts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.learner-cohort-card{display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:7px;padding:18px;border:1px solid var(--gk-line);border-radius:14px;background:#fff}
+.learner-cohort-card h3{color:var(--gk-navy);font-size:17px;overflow-wrap:anywhere}
+.learner-cohort-card p{font-size:13px;color:var(--gk-muted);line-height:1.5;overflow-wrap:anywhere}
+.learner-cohort-card button{margin-top:auto;padding:9px 12px;font-size:13px}
+.mentor-group-actions{display:flex;align-items:flex-end;flex-direction:column;gap:5px;flex:0 0 auto}
+.mentor-group-actions button{padding:6px 10px;font-size:12px}
+.mentor-group-row{align-items:flex-start;gap:10px}
+.mentor-section-card,.mentor-metric{min-width:0}
+.mentor-group-row strong,.mentor-mentee-row strong{overflow-wrap:anywhere}
+@media(max-width:600px){#mentee-cohorts{grid-template-columns:1fr}.learner-cohort-card{padding:14px}}

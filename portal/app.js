@@ -98,13 +98,7 @@ function showLogin() {
   function createCohortCard(cohort) {
     const card = document.createElement("article");
 
-    Object.assign(card.style, {
-      padding: "16px",
-      marginBottom: "14px",
-      border: "1px solid #e2e8f0",
-      borderRadius: "10px",
-      background: "#ffffff"
-    });
+    card.className = "learner-cohort-card";
 
     const title = document.createElement("h3");
     title.textContent = cohort.name || "Unnamed cohort";
@@ -129,9 +123,18 @@ function showLogin() {
       element.style.margin = "6px 0";
     });
 
-    card.append(title, programme, dates, status);
+    const open = document.createElement("button");
+    open.type = "button";open.className = "button-secondary";
+    open.textContent = "Open learning workspace";
+    open.addEventListener("click", () => openLearning("mentee", cohort.id));
+    card.append(title, programme, dates, status, open);
 
     return card;
+  }
+
+  function openLearning(role, cohortId, groupId = "") {
+    document.querySelector('[data-learner-view="' + role + '-learning"]')?.click();
+    if (cohortId) window.dispatchEvent(new CustomEvent("gk:open-learning", {detail:{cohortId,groupId}}));
   }
 
   function renderCohorts(container, cohorts, emptyMessage) {
@@ -181,7 +184,7 @@ function showLogin() {
         ? db.from("live_sessions").select("id,title,starts_at,ends_at,cohort_id,group_id,status").in("cohort_id", cohortIds).eq("status", "scheduled").gte("starts_at", new Date().toISOString()).order("starts_at").limit(20)
         : Promise.resolve({ data: [], error: null }),
       cohortIds.length
-        ? db.from("lessons").select("id,cohort_id,group_id").in("cohort_id", cohortIds)
+        ? db.from("lessons").select("id,cohort_id,group_id,status").in("cohort_id", cohortIds).eq("status", "published")
         : Promise.resolve({ data: [], error: null })
     ]);
     const failed = [memberResult, sessionResult, lessonResult].find(result => result.error);
@@ -196,10 +199,23 @@ function showLogin() {
     const lessons = (lessonResult.data || []).filter(item => !item.group_id || visibleGroupIds.has(item.group_id));
     const menteeIds = [...new Set(members.map(row => row.mentee_id))];
     const peopleResult = menteeIds.length
-      ? await db.from("profiles").select("id,full_name,email").in("id", menteeIds).order("full_name")
+      ? await db.from("profiles").select("id,full_name").in("id", menteeIds).order("full_name")
       : { data: [], error: null };
     if (peopleResult.error) console.warn("Mentee profile details unavailable:", peopleResult.error);
-    const people = peopleResult.data || [];
+    const peopleById = new Map((peopleResult.data || []).map(p => [p.id,p]));
+    // The chat directory already exposes names for the mentor's assigned, active
+    // mentees. Use that narrowly scoped RPC if profile RLS hides those names.
+    if (menteeIds.some(id => !peopleById.get(id)?.full_name)) {
+      const directory = await db.rpc("list_portal_chat_options");
+      if (!directory.error) for (const option of directory.data || []) {
+        if (option.room_type !== "mentor" || !menteeIds.includes(option.peer_id) || peopleById.get(option.peer_id)?.full_name) continue;
+        const label = String(option.label || "");
+        const separator = label.lastIndexOf(" · ");
+        const fullName = separator > 0 ? label.slice(0,separator) : label;
+        if (fullName && fullName !== "Mentee") peopleById.set(option.peer_id,{id:option.peer_id,full_name:fullName});
+      }
+    }
+    const people = menteeIds.map(id => peopleById.get(id)).filter(p => p?.full_name).sort((a,b)=>a.full_name.localeCompare(b.full_name));
     const totalMentees = menteeIds.length;
     const activeCohorts = new Set(groupRows.filter(group => { const cohort = Array.isArray(group.cohorts) ? group.cohorts[0] : group.cohorts; return cohort?.status === "active"; }).map(group => group.cohort_id)).size;
 
@@ -216,7 +232,7 @@ function showLogin() {
           ${groupRows.length ? groupRows.map(group => {
             const cohort = Array.isArray(group.cohorts) ? group.cohorts[0] : group.cohorts;
             const count = members.filter(member => member.group_id === group.id).length;
-            return `<div class="mentor-group-row"><div><strong>${escapeHTML(group.name)}</strong><small>${escapeHTML(cohort?.name || "Cohort not available")} · ${count} mentee${count === 1 ? "" : "s"}</small></div><span class="badge">${escapeHTML(cohort?.status || "Assigned")}</span></div>`;
+            return `<div class="mentor-group-row"><div><strong>${escapeHTML(group.name)}</strong><small>${escapeHTML(cohort?.name || "Cohort not available")} · ${count} mentee${count === 1 ? "" : "s"}</small></div><div class="mentor-group-actions"><span class="badge">${escapeHTML(cohort?.status || "Assigned")}</span><button type="button" class="button-secondary" data-open-mentor-group="${escapeHTML(group.id)}">Open group</button></div></div>`;
           }).join("") : '<p class="mentor-empty">No mentor groups have been assigned to you yet.</p>'}
         </section>
         <section class="mentor-section-card">
@@ -228,17 +244,22 @@ function showLogin() {
           ${people.length ? people.map(person => {
             const assignedGroups = groupRows.filter(group => members.some(member => member.group_id === group.id && member.mentee_id === person.id));
             return `<div class="mentor-mentee-row"><div><strong>${escapeHTML(person.full_name || "Academy mentee")}</strong><small>${escapeHTML(assignedGroups.map(group => group.name).join(", "))}</small></div></div>`;
-          }).join("") : '<p class="mentor-empty">Mentees assigned to your groups will appear here.</p>'}
+          }).join("") : '<p class="mentor-empty">' + (totalMentees ? "Assigned mentee names are currently unavailable." : "No mentees have been assigned to your groups yet.") + '</p>'}
+          ${people.length && people.length < totalMentees ? `<p class="mentor-empty">${totalMentees-people.length} assigned mentee profile(s) could not be displayed.</p>` : ""}
         </section>
         <section class="mentor-section-card">
           <h3>Mentor workspace</h3>
-          <p class="muted">Manage group-specific lessons, resources and live sessions in your learning workspace. Content you publish to your group is only visible to that group.</p>
+          <p class="muted">Manage lessons, resources, sessions and recordings for your assigned groups.</p>
           <button type="button" data-mentor-open-learning>Open learning workspace</button>
         </section>
       </div>`;
     container.querySelector("[data-mentor-open-learning]")?.addEventListener("click", () => {
-      document.querySelector('[data-learner-view="mentor-learning"]')?.click();
+      openLearning("mentor");
     });
+    container.querySelectorAll("[data-open-mentor-group]").forEach(button => button.addEventListener("click", () => {
+      const group = groupRows.find(g => g.id === button.dataset.openMentorGroup);
+      if (group) openLearning("mentor",group.cohort_id,group.id);
+    }));
   }
 
   function escapeHTML(value) {
