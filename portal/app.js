@@ -20,6 +20,7 @@
   let activeProfile = null;
   let profilePhoneLocked = false;
   let profilePhoneSaving = false;
+  let mentorDashboardGeneration = 0;
 
   const setMessage = (element, message, isError = false) => {
     element.textContent = message;
@@ -162,12 +163,14 @@ function showLogin() {
   }
 
   async function loadMentorCohorts(user) {
+    const request = ++mentorDashboardGeneration;
     const container = document.getElementById("mentor-cohorts");
     container.innerHTML = '<p class="muted">Loading your mentor workspace...</p>';
     const { data: groups, error } = await db.from("mentor_groups")
       .select("id,name,cohort_id,cohorts(id,name,status,start_date,end_date)")
       .eq("lead_mentor_id", user.id)
       .order("name");
+    if (request !== mentorDashboardGeneration || activeProfile?.id !== user.id) return;
     if (error) {
       console.error("Mentor group loading error:", error);
       container.textContent = "Unable to load your mentor workspace. Please try again.";
@@ -180,7 +183,7 @@ function showLogin() {
     const cohortIds = [...new Set(groupRows.map(group => group.cohort_id).filter(Boolean))];
     const [memberResult, sessionResult, lessonResult] = await Promise.all([
       groupIds.length
-        ? db.from("mentor_group_memberships").select("group_id,mentee_id").in("group_id", groupIds)
+        ? db.rpc("list_portal_mentor_mentees")
         : Promise.resolve({ data: [], error: null }),
       cohortIds.length
         ? db.from("live_sessions").select("id,title,starts_at,ends_at,cohort_id,group_id,status").in("cohort_id", cohortIds).eq("status", "scheduled").gte("starts_at", new Date().toISOString()).order("starts_at").limit(20)
@@ -189,35 +192,24 @@ function showLogin() {
         ? db.from("lessons").select("id,cohort_id,group_id,status").in("cohort_id", cohortIds).eq("status", "published")
         : Promise.resolve({ data: [], error: null })
     ]);
+    if (request !== mentorDashboardGeneration || activeProfile?.id !== user.id) return;
     const failed = [memberResult, sessionResult, lessonResult].find(result => result.error);
     if (failed) {
       console.error("Mentor dashboard data error:", failed.error);
       setMessage(dashboardMessage, "Some mentor dashboard information could not be loaded: " + failed.error.message, true);
     }
 
-    const members = memberResult.data || [];
     const visibleGroupIds = new Set(groupIds);
+    // The roster RPC derives the caller from auth.uid() and only returns assigned
+    // group members. Retain the group-id check as an additional UI scope guard.
+    const members = (memberResult.data || []).filter(member => visibleGroupIds.has(member.group_id));
     const sessions = (sessionResult.data || []).filter(item => !item.group_id || visibleGroupIds.has(item.group_id)).slice(0, 8);
     const lessons = (lessonResult.data || []).filter(item => !item.group_id || visibleGroupIds.has(item.group_id));
     const menteeIds = [...new Set(members.map(row => row.mentee_id))];
-    const peopleResult = menteeIds.length
-      ? await db.from("profiles").select("id,full_name").in("id", menteeIds).order("full_name")
-      : { data: [], error: null };
-    if (peopleResult.error) console.warn("Mentee profile details unavailable:", peopleResult.error);
-    const peopleById = new Map((peopleResult.data || []).map(p => [p.id,p]));
-    // The chat directory already exposes names for the mentor's assigned, active
-    // mentees. Use that narrowly scoped RPC if profile RLS hides those names.
-    if (menteeIds.some(id => !peopleById.get(id)?.full_name)) {
-      const directory = await db.rpc("list_portal_chat_options");
-      if (!directory.error) for (const option of directory.data || []) {
-        if (option.room_type !== "mentor" || !menteeIds.includes(option.peer_id) || peopleById.get(option.peer_id)?.full_name) continue;
-        const label = String(option.label || "");
-        const separator = label.lastIndexOf(" · ");
-        const fullName = separator > 0 ? label.slice(0,separator) : label;
-        if (fullName && fullName !== "Mentee") peopleById.set(option.peer_id,{id:option.peer_id,full_name:fullName});
-      }
-    }
-    const people = menteeIds.map(id => peopleById.get(id)).filter(p => p?.full_name).sort((a,b)=>a.full_name.localeCompare(b.full_name));
+    const peopleById = new Map(members.map(member => [member.mentee_id, {
+      id: member.mentee_id, full_name: String(member.full_name || "").trim()
+    }]));
+    const people = menteeIds.map(id => peopleById.get(id)).sort((a,b)=>a.full_name.localeCompare(b.full_name));
     const totalMentees = menteeIds.length;
     const activeCohorts = new Set(groupRows.filter(group => { const cohort = Array.isArray(group.cohorts) ? group.cohorts[0] : group.cohorts; return cohort?.status === "active"; }).map(group => group.cohort_id)).size;
 
@@ -245,9 +237,8 @@ function showLogin() {
           <h3>My mentees</h3>
           ${people.length ? people.map(person => {
             const assignedGroups = groupRows.filter(group => members.some(member => member.group_id === group.id && member.mentee_id === person.id));
-            return `<div class="mentor-mentee-row"><div><strong>${escapeHTML(person.full_name || "Academy mentee")}</strong><small>${escapeHTML(assignedGroups.map(group => group.name).join(", "))}</small></div></div>`;
-          }).join("") : '<p class="mentor-empty">' + (totalMentees ? "Assigned mentee names are currently unavailable." : "No mentees have been assigned to your groups yet.") + '</p>'}
-          ${people.length && people.length < totalMentees ? `<p class="mentor-empty">${totalMentees-people.length} assigned mentee profile(s) could not be displayed.</p>` : ""}
+            return `<div class="mentor-mentee-row"><div><strong>${escapeHTML(person.full_name || "Name not recorded")}</strong><small>${escapeHTML(assignedGroups.map(group => group.name).join(", "))}</small></div></div>`;
+          }).join("") : '<p class="mentor-empty">' + (memberResult.error ? "Your mentee roster could not be loaded. Return to Dashboard to retry." : "No mentees have been assigned to your groups yet.") + '</p>'}
         </section>
         <section class="mentor-section-card">
           <h3>Mentor workspace</h3>
@@ -484,6 +475,9 @@ function showLogin() {
       document.getElementById(prefix + "-" + name)?.classList.toggle("hidden", view !== prefix + "-" + name);
     }
     document.querySelectorAll("[data-learner-view]").forEach(item => item.classList.toggle("active", item.dataset.learnerView === view));
+    if (view === "mentor-dashboard" && activeProfile?.role === "mentor") {
+      void loadMentorCohorts({id:activeProfile.id});
+    }
   });
 
   document.getElementById("profile-toggle").addEventListener("click", () => {
