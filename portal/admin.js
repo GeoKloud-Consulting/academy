@@ -367,7 +367,7 @@ async function saveCohort(event) {
       view.classList.toggle("hidden", view.id !== `admin-view-${viewName}`);
     });
 
-    document.querySelectorAll("#admin-panel [data-admin-view]").forEach(button => {
+    document.querySelectorAll("#admin-panel [data-admin-view], #admin-menu-links [data-admin-view]").forEach(button => {
       const active = button.dataset.adminView === viewName;
       button.classList.toggle("active", active);
       if (active) button.setAttribute("aria-current", "page");

@@ -456,6 +456,10 @@ function showLogin() {
     setMessage(loginMessage, "You have signed out.");
   });
 
+  document.getElementById("topbar-chat")?.addEventListener("click", () => {
+    document.getElementById("open-chats").click();
+  });
+
   document.getElementById("menu-toggle").addEventListener("click", () => {
     const menu = document.getElementById("main-menu");
     const open = menu.classList.toggle("hidden") === false;

@@ -16,14 +16,15 @@
   <link rel="stylesheet" href="/portal/brand.css?v=20261228-workspace">
   <link rel="stylesheet" href="/portal/performance.css?v=20261228-performance">
   <link rel="stylesheet" href="/portal/pwa.css?v=20261228-push">
+  <link rel="stylesheet" href="/portal/interface.css?v=20261228-premium">
   <script src="/portal/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/portal/pwa.js?v=20261228-pwa" defer></script>
   <script src="/portal/push.js?v=20261228-push" defer></script>
-  <script src="/portal/app.js?v=20261228-performance" defer></script>
-  <script src="/portal/admin.js?v=20261228-performance" defer></script>
+  <script src="/portal/app.js?v=20261228-premium" defer></script>
+  <script src="/portal/admin.js?v=20261228-premium" defer></script>
   <script src="/portal/weekly-tasks.js?v=20261228-task-entry" defer></script>
-  <script src="/portal/content.js?v=20261228-performance" defer></script>
+  <script src="/portal/content.js?v=20261228-premium" defer></script>
   <script src="/portal/groups.js" defer></script>
   <script src="/portal/admin-preview.js" defer></script>
   <script src="/portal/performance.js?v=20261228-performance" defer></script>
@@ -73,7 +74,8 @@
       <header class="topbar">
         <div class="brand-lockup"><div class="brand-logo brand-logo-small"><img src="/logo.png" alt="GeoKloud Academy"></div><div><strong>GeoKloud Academy</strong><span>Learning Portal</span></div></div>
         <div class="topbar-actions">
-          <button id="menu-toggle" class="button-secondary menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu" aria-label="Open workspace navigation"><span aria-hidden="true">☰</span> Your workspace</button>
+          <button id="topbar-chat" class="button-secondary topbar-chat" type="button">Chats</button>
+          <button id="menu-toggle" class="button-secondary menu-toggle" type="button" aria-expanded="false" aria-controls="main-menu" aria-label="Workspace navigation"><span aria-hidden="true">☰</span> Menu</button>
           <div class="profile-wrap">
             <button id="profile-toggle" class="button-secondary" type="button" aria-expanded="false" aria-controls="profile-panel">My profile</button>
             <section id="profile-panel" class="profile-panel hidden" aria-label="My profile">
@@ -96,7 +98,7 @@
       </header>
       <nav id="main-menu" class="main-menu hidden" aria-label="Main navigation">
         <div id="admin-menu-links">
-          <button type="button" class="admin-nav-link active" data-admin-view="dashboard">Dashboard</button>
+          <button type="button" class="admin-nav-link active" aria-current="page" data-admin-view="dashboard">Dashboard</button>
           <button type="button" class="admin-nav-link" data-admin-view="programmes">Programmes</button>
           <button type="button" class="admin-nav-link" data-admin-view="cohorts">Cohorts</button>
           <button type="button" class="admin-nav-link" data-admin-view="learning">Learning workspace</button>
@@ -109,7 +111,6 @@
         <button type="button" class="button-secondary pwa-install-button" data-install-app hidden>Install app</button>
       </nav>
       <div class="welcome-block">
-        <p class="eyebrow">DASHBOARD</p>
         <h1 id="welcome-title">Welcome</h1>
         <p id="user-summary" class="muted"></p>
       </div>
@@ -118,7 +119,7 @@
         <div class="admin-layout">
   <aside class="admin-sidebar" aria-label="Administrator navigation">
     <p class="admin-sidebar-label">MANAGEMENT</p>
-    <button type="button" class="admin-nav-link active" data-admin-view="dashboard">Dashboard</button>
+    <button type="button" class="admin-nav-link active" aria-current="page" data-admin-view="dashboard">Dashboard</button>
     <button type="button" class="admin-nav-link" data-admin-view="programmes">Programmes</button>
     <button type="button" class="admin-nav-link" data-admin-view="cohorts">Cohorts</button>
     <button type="button" class="admin-nav-link" data-admin-view="learning">Learning workspace</button>
@@ -129,19 +130,14 @@
   <div class="admin-main">
 
     <section id="admin-view-dashboard" class="admin-view">
-          <section class="management-card preview-controls" aria-label="Administrator view switcher"><h3>View switcher</h3><p class="muted">Preview a mentor or mentee workspace without changing your administrator session.</p><div class="form-row"><div><label for="preview-role">Role</label><select id="preview-role"><option value="mentor">Mentor</option><option value="mentee">Mentee</option></select></div><div><label for="preview-target">Account</label><select id="preview-target"><option value="">Select account</option></select></div><div><label for="preview-cohort">Cohort</label><select id="preview-cohort"><option value="">Select cohort</option></select></div><div><label for="preview-group">Group</label><select id="preview-group"><option value="">Select group</option></select></div></div><div class="form-actions"><button id="preview-start" type="button">Preview workspace</button><button id="preview-exit" type="button" class="button-secondary">Exit preview</button></div><p id="preview-message" class="message" role="status" aria-live="polite"></p><div id="preview-banner" class="preview-banner hidden"><strong id="preview-banner-text"></strong><span>Read-only administrator preview</span></div><div id="admin-preview-workspace"></div></section>
+
       <h2>Administrator dashboard</h2>
-        <p class="muted">Your portal management workspace.</p>
         <div class="stat-grid">
           <article class="stat-card"><span>Programmes</span><strong id="programme-count">—</strong></article>
           <article class="stat-card"><span>Cohorts</span><strong id="cohort-count">—</strong></article>
           <article class="stat-card"><span>Mentees enrolled</span><strong id="mentee-count">—</strong></article>
           <article class="stat-card"><span>Mentor assignments</span><strong id="mentor-count">—</strong></article>
         </div>
-       <div class="panel-note">
-  <strong>Portal management</strong>
-  <p>Manage Academy programmes and cohorts, organise learning materials, publish lessons, schedule live sessions and provide resources to enrolled learners.</p>
-</div>
 <div class="admin-quick-actions">
   <button type="button" data-open-admin-view="programmes">Manage programmes</button>
   <button type="button" data-open-admin-view="cohorts">Manage cohorts</button>
@@ -149,6 +145,7 @@
   <button type="button" data-open-admin-view="performance">Performance &amp; accountability</button>
   <button type="button" data-open-admin-view="users">Manage users</button>
 </div>
+          <section class="management-card preview-controls" aria-label="Administrator view switcher"><h3>View switcher</h3><p class="muted">Preview a mentor or mentee workspace without changing your administrator session.</p><div class="form-row"><div><label for="preview-role">Role</label><select id="preview-role"><option value="mentor">Mentor</option><option value="mentee">Mentee</option></select></div><div><label for="preview-target">Account</label><select id="preview-target"><option value="">Select account</option></select></div><div><label for="preview-cohort">Cohort</label><select id="preview-cohort"><option value="">Select cohort</option></select></div><div><label for="preview-group">Group</label><select id="preview-group"><option value="">Select group</option></select></div></div><div class="form-actions"><button id="preview-start" type="button">Preview workspace</button><button id="preview-exit" type="button" class="button-secondary">Exit preview</button></div><p id="preview-message" class="message" role="status" aria-live="polite"></p><div id="preview-banner" class="preview-banner hidden"><strong id="preview-banner-text"></strong><span>Read-only administrator preview</span></div><div id="admin-preview-workspace"></div></section>
     </section>
     <section id="admin-view-programmes" class="admin-view hidden">
 <div class="admin-management">

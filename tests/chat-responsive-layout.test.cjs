@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const html = fs.readFileSync('portal/index.html', 'utf8')
   .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
   .replace(/<link\b[^>]*rel="stylesheet"[^>]*>/gi, '');
-const css = ['styles.css','content.css','brand.css'].map(name => fs.readFileSync('portal/'+name,'utf8')).join('\n');
+const css = ['styles.css','content.css','brand.css','performance.css','pwa.css','interface.css'].map(name => fs.readFileSync('portal/'+name,'utf8')).join('\n');
 (async () => {
   const browser = await chromium.launch({ headless: true, ...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH}:{}), args:['--no-sandbox'] });
   try {
