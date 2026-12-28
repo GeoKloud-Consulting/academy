@@ -360,7 +360,7 @@ async function saveCohort(event) {
   }
 
   function showAdminView(viewName) {
-    const allowed = ["dashboard", "programmes", "cohorts", "learning", "users", "groups"];
+    const allowed = ["dashboard", "programmes", "cohorts", "learning", "performance", "users", "groups"];
     if (!allowed.includes(viewName)) return;
 
     document.querySelectorAll("#admin-panel .admin-view").forEach(view => {

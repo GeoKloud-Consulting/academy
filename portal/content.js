@@ -492,6 +492,9 @@
           <label for="session-url">Meeting link (HTTPS)</label>
           <input id="session-url" type="url" placeholder="https://" required value="${escapeHTML(session?.meeting_url || "")}">
 
+          ${session ? `<label for="session-status">Session status</label><select id="session-status">
+            ${[["scheduled","Scheduled"],["completed","Conducted / completed"],["cancelled","Cancelled"]].map(([value,label])=>`<option value="${value}" ${session.status===value?"selected":""}>${label}</option>`).join("")}
+          </select><p class="muted">Mark a session completed only after it was conducted. Mentee attendance is calculated separately from approved tasks.</p>` : ""}
           <div class="form-actions"><button type="submit">${session ? "Save session" : "Schedule session"}</button>
           ${session ? '<button type="button" id="session-cancel" class="button-secondary">Cancel</button>' : ""}</div>
         </form>
@@ -767,10 +770,11 @@
         meeting_platform: platform,
         meeting_url: url,
         meeting_password: $("session-password").value.trim() || null,
-        status: existing?.status || "scheduled"
+        status: existing ? ($("session-status")?.value || existing.status) : "scheduled"
       };
 
       if (!payload.title) throw new Error("Enter a session title.");
+      if (payload.status === "completed" && end > new Date()) throw new Error("A session can only be marked completed after its end time.");
 
       // Prevent overlapping scheduled sessions within the same mentor group.
       // Different groups may run sessions concurrently; cohort-wide sessions

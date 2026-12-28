@@ -64,10 +64,11 @@ async function countCreatedRecords(
   table: string,
   column: string,
   userId: string,
+  projection = "id",
 ) {
   const { count, error } = await db
     .from(table)
-    .select("id", { count: "exact" })
+    .select(projection, { count: "exact" })
     .eq(column, userId)
     .limit(1);
 
@@ -709,6 +710,11 @@ if (profileInsertError || !updatedProfile) {
         chat_rooms_as_mentee: await countCreatedRecords(db, "chat_rooms", "mentee_id", userId),
         chat_rooms_as_mentor: await countCreatedRecords(db, "chat_rooms", "mentor_id", userId),
         weekly_task_submissions: await countCreatedRecords(db, "weekly_task_submissions", "mentee_id", userId),
+        progress_reviews: await countCreatedRecords(db, "portal_progress_reviews", "mentee_id", userId, "mentee_id"),
+        payback_as_graduate: await countCreatedRecords(db, "portal_payback_commitments", "graduate_id", userId, "graduate_id"),
+        payback_as_mentor: await countCreatedRecords(db, "portal_payback_commitments", "mentor_id", userId, "mentor_id"),
+        learning_feedback_authored: await countCreatedRecords(db, "portal_learning_feedback", "author_id", userId),
+        learning_feedback_received: await countCreatedRecords(db, "portal_learning_feedback", "subject_id", userId),
         lessons_created: await countCreatedRecords(db, "lessons", "created_by", userId),
         lessons_updated: await countCreatedRecords(db, "lessons", "updated_by", userId),
         resources_created: await countCreatedRecords(db, "learning_resources", "created_by", userId),
@@ -721,6 +727,11 @@ if (profileInsertError || !updatedProfile) {
         dependencies.groups_created +
         dependencies.group_assignments_created +
         dependencies.weekly_task_submissions +
+        dependencies.progress_reviews +
+        dependencies.payback_as_graduate +
+        dependencies.payback_as_mentor +
+        dependencies.learning_feedback_authored +
+        dependencies.learning_feedback_received +
         dependencies.lessons_created +
         dependencies.lessons_updated +
         dependencies.resources_created +
@@ -735,7 +746,7 @@ if (profileInsertError || !updatedProfile) {
             dependencies,
             can_delete: contentDependencies === 0,
             note: contentDependencies > 0
-              ? "Reassign group responsibilities or preserve authored learning and weekly task records before deletion. Deactivate an account with task history rather than deleting its private evidence."
+              ? "Preserve group, learning, feedback and payback history. Deactivate an account with programme records rather than deleting its evidence."
               : "Deletion will remove this user's memberships, mentor assignments, group memberships and chat data under existing foreign-key rules. Private conversations may also be deleted.",
           },
           200,
