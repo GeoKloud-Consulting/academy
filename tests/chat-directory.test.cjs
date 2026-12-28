@@ -19,7 +19,9 @@ const opts = [
  {label:'Kingsley Group · Cohort 3',room_type:'group',cohort_id:'c3',group_id:'g1',pinned:false},
  {label:'Mentee One · Cohort 3',room_type:'mentor',cohort_id:'c3',peer_id:'m1',room_id:'r1',last_sender_id:'m1',last_body:'Hello',last_created_at:'2026-12-27T09:00:00Z'},
  {label:'Mentee Two · Cohort 3',room_type:'mentor',cohort_id:'c3',peer_id:'m2'},
- {label:'Administrator',room_type:'mentor_support'}
+ {label:'Administrator',room_type:'mentor_support'},
+ {label:'Alex · Cohort 3',room_type:'mentor_peer',cohort_id:'c3',peer_id:'alex'},
+ {label:'Alex · Cohort 4',room_type:'mentor_peer',cohort_id:'c4',peer_id:'alex'}
 ];
 const rpcCalls=[];
 let user={id:'mentor1'},signout;
@@ -39,7 +41,15 @@ const ctx={window,document:{getElementById},setInterval:()=>1,clearInterval:()=>
  await new Promise(resolve=>setImmediate(resolve));
  let html=getElementById('chat-room-options').innerHTML;
  assert.ok(html.indexOf('Other Mentors')<html.indexOf('Mentee One'));
- for(const o of opts)assert.ok(html.includes(o.label));
+ assert.ok(html.includes('Other Mentors · Cohort 3'));
+ assert.ok(html.includes('Kingsley Group · Cohort 3'));
+ assert.ok(html.includes('<strong>Mentee One</strong>'));
+ assert.ok(html.includes('<strong>Mentee Two</strong>'));
+ assert.ok(!html.includes('Mentee One · Cohort 3'));
+ assert.ok(!html.includes('Mentee Two · Cohort 3'));
+ assert.ok(html.includes('<strong>Administrator</strong>'));
+ assert.ok(html.includes('Alex · Cohort 3'));
+ assert.ok(html.includes('Alex · Cohort 4'));
  assert.ok(!html.includes('General Cohort Chat'));
  assert.ok(!html.includes('Cohort 1'));
  getElementById('chat-search').value='mentee two';
@@ -54,6 +64,7 @@ const ctx={window,document:{getElementById},setInterval:()=>1,clearInterval:()=>
  handlers.get('chat-room-options:click')({target:{closest:()=>({dataset:{chatOption:'1'}})}});
  await new Promise(resolve=>setImmediate(resolve));
  const args=rpcCalls.find(x=>x.name==='get_or_create_chat_room').args;
+ assert.equal(getElementById('chat-room-title').textContent,'Mentee One');
  assert.equal(args.p_room_type,'mentor');assert.equal(args.p_cohort_id,'c3');assert.equal(args.p_peer_id,'m1');
  signout('SIGNED_OUT');
  assert.equal(getElementById('chat-messages').innerHTML,'');assert.ok(!getElementById('chat-room-options').innerHTML.includes('Mentee One'));assert.ok(getElementById('chat-panel').classList.contains('hidden'));

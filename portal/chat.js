@@ -3,6 +3,7 @@
 let db,user,activeRoom=null,activeOption=null,refreshTimer=null,options=[],newChatMode=false,replyTarget=null,pinnedOpen=false,navigationToken=0;
 const drafts=new Map();
 const groupKinds=new Set(["cohort","mentors_cohort","group"]);
+const cohortDirectKinds=new Set(["mentor","mentee_peer","mentor_peer"]);
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stamp=value=>{if(!value)return "";const d=new Date(value),now=new Date();return d.toDateString()===now.toDateString()?d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):d.toLocaleDateString([], {day:"numeric",month:"short"});};
@@ -17,7 +18,16 @@ function open(){
 }
 function close(){rememberDraft();clearConversation();$("chat-panel").classList.add("hidden");$("chat-widget").classList.remove("chat-open");}
 function optionFromDirectory(row){
- return {label:row.label,kind:row.room_type,args:{p_cohort_id:row.cohort_id,p_group_id:row.group_id,p_peer_id:row.peer_id},pinned:row.pinned===true,room:row.room_id?{id:row.room_id}:null,last:row.last_created_at?{body:row.last_body||"",sender_id:row.last_sender_id,created_at:row.last_created_at}:null};
+ const fullLabel=String(row.label||"Conversation"),separator=fullLabel.lastIndexOf(" · ");
+ const shortLabel=cohortDirectKinds.has(row.room_type)&&separator>0?fullLabel.slice(0,separator):fullLabel;
+ return {label:shortLabel,shortLabel,fullLabel,kind:row.room_type,args:{p_cohort_id:row.cohort_id,p_group_id:row.group_id,p_peer_id:row.peer_id},pinned:row.pinned===true,room:row.room_id?{id:row.room_id}:null,last:row.last_created_at?{body:row.last_body||"",sender_id:row.last_sender_id,created_at:row.last_created_at}:null};
+}
+// Direct contacts use their names alone unless two entries would become
+// indistinguishable. Groups and administrator role labels stay unchanged.
+function updateOptionLabels(){
+ const counts=new Map();
+ for(const o of options){const key=o.shortLabel.toLowerCase();counts.set(key,(counts.get(key)||0)+1);}
+ for(const o of options)o.label=counts.get(o.shortLabel.toLowerCase())>1?o.fullLabel:o.shortLabel;
 }
 function sortOptions(){
  options.sort((a,b)=>a.pinned===b.pinned?((new Date(b.last?.created_at||0)-new Date(a.last?.created_at||0))||((a.kind===b.kind?0:a.kind==="group"?-1:b.kind==="group"?1:0))||a.label.localeCompare(b.label)):(a.pinned?-1:1));
@@ -29,12 +39,12 @@ async function loadOptions(){
  const {data,error}=await db.rpc("list_portal_chat_options");if(error)throw error;
  if(user?.id!==callerId)return;
  options=(data||[]).map(optionFromDirectory);
- sortOptions();renderList();status(options.length?"":"No conversations are available yet.");
+ updateOptionLabels();sortOptions();renderList();status(options.length?"":"No conversations are available yet.");
 }
 function renderList(){
  const host=$("chat-room-options");
  const query=$("chat-search").value.trim().toLowerCase();
- const visible=options.map((o,i)=>({o,i})).filter(({o})=>(!newChatMode||!o.last)&&(!query||o.label.toLowerCase().includes(query)));
+ const visible=options.map((o,i)=>({o,i})).filter(({o})=>(!newChatMode||!o.last)&&(!query||o.fullLabel.toLowerCase().includes(query)));
  host.innerHTML=visible.length?visible.map(({o,i})=>'<button type="button" class="chat-conversation '+(activeOption===o?'active':'')+'" data-chat-option="'+i+'"><span class="chat-avatar">'+esc((o.label||"C").trim().slice(0,1).toUpperCase())+'</span><span class="chat-conversation-copy"><strong>'+esc(o.label)+'</strong><small>'+esc(o.last?(o.last.sender_id===user.id?"You: ":"")+o.last.body:"Start a conversation")+'</small></span><time>'+esc(stamp(o.last?.created_at))+'</time></button>').join("") :'<p class="muted">No matching conversations.</p>';
 }
 async function activateConversation(opt,roomId,pendingReply=null){
@@ -73,6 +83,7 @@ async function beginPrivateReply(messageId){
  const next=optionFromDirectory(row);
  let opt=options.find(o=>o.room?.id===row.room_id||o.kind===next.kind&&o.args.p_cohort_id===next.args.p_cohort_id&&o.args.p_peer_id===next.args.p_peer_id&&o.args.p_group_id===next.args.p_group_id);
  if(!opt){opt=next;options.push(opt);}else Object.assign(opt,next);
+ updateOptionLabels();
  pending.adminTeam=next.kind==="admin_support"||next.kind==="mentor_support";
  await activateConversation(opt,row.room_id,pending);
 }

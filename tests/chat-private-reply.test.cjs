@@ -59,7 +59,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
  el('chat-message-input').value='Unsent group draft';
  click('chat-messages','[data-private-reply-message]',{privateReplyMessage:'original'});
  await flush();
- assert.equal(el('chat-room-title').textContent,direct.label);
+ assert.equal(el('chat-room-title').textContent,'Samson');
  assert.match(el('chat-reply-preview').innerHTML,/Replying privately to Samson/);
  assert.match(el('chat-reply-preview').innerHTML,/Group question/);
  assert.equal(el('chat-message-input').value,'');
