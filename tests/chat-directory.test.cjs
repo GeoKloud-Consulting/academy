@@ -14,7 +14,7 @@ function getElementById(id) {
  }
  return elements.get(id);
 }
-const opts = [
+let opts = [
  {label:'Other Mentors · Cohort 3',room_type:'mentors_cohort',cohort_id:'c3',pinned:true},
  {label:'Kingsley Group · Cohort 3',room_type:'group',cohort_id:'c3',group_id:'g1',pinned:false},
  {label:'Mentee One · Cohort 3',room_type:'mentor',cohort_id:'c3',peer_id:'m1',room_id:'r1',last_sender_id:'m1',last_body:'Hello',last_created_at:'2026-12-27T09:00:00Z'},
@@ -31,7 +31,7 @@ const db={auth:{onAuthStateChange:cb=>{signout=cb}},rpc:async (name,args)=>{
  if(name==='set_chat_email_preference'){emailPreference=args.p_enabled;return {data:emailPreference};}
  if(name==='list_portal_chat_options')return {data:opts};
  if(name==='get_or_create_chat_room')return {data:'r1'};
- if(name==='get_chat_sender_names')return {data:[]};
+ if(name==='get_chat_sender_names'||name==='list_chat_private_reply_senders')return {data:[]};
  throw new Error(name);
 },from:()=>{const q={select:()=>q,eq:()=>q,order:()=>q,limit:()=>q,then:resolve=>resolve({data:[]})};return q}};
 const window={GK_PORTAL_DB:db,addEventListener:(name,cb)=>handlers.set(name,cb)};
@@ -76,5 +76,33 @@ const ctx={window,document:{getElementById},setInterval:()=>1,clearInterval:()=>
  assert.equal(args.p_room_type,'mentor');assert.equal(args.p_cohort_id,'c3');assert.equal(args.p_peer_id,'m1');
  signout('SIGNED_OUT');
  assert.equal(getElementById('chat-messages').innerHTML,'');assert.ok(!getElementById('chat-room-options').innerHTML.includes('Mentee One'));assert.ok(getElementById('chat-panel').classList.contains('hidden'));
- console.log('Chat directory UI smoke tests passed.');
+ // A real mentee session must use the same list and conversation controls.
+ user={id:'mentee1'};emailPreference=true;
+ opts=[
+  {label:'General Cohort Chat · Cohort 3',room_type:'cohort',cohort_id:'c3',pinned:true},
+  {label:'Group B · Cohort 3',room_type:'group',cohort_id:'c3',group_id:'g1'},
+  {label:'Kingsley · Cohort 3',room_type:'mentor',cohort_id:'c3',peer_id:'mentor1'},
+  {label:'Mentee Two · Cohort 3',room_type:'mentee_peer',cohort_id:'c3',peer_id:'mentee2'},
+  {label:'Administrator',room_type:'admin_support'}
+ ];
+ handlers.get('gk:portal-ready')({detail:{user,role:'mentee'}});
+ handlers.get('open-chats:click')();
+ await new Promise(resolve=>setImmediate(resolve));
+ html=getElementById('chat-room-options').innerHTML;
+ assert.ok(html.indexOf('General Cohort Chat')<html.indexOf('Group B'));
+ assert.ok(html.includes('Group B · Cohort 3'));
+ assert.ok(html.includes('<strong>Kingsley</strong>'));
+ assert.ok(html.includes('<strong>Mentee Two</strong>'));
+ assert.ok(html.includes('<strong>Administrator</strong>'));
+ assert.ok(!html.includes('Other Mentors'));
+ assert.equal(pref.checked,true);assert.equal(pref.disabled,false);
+ handlers.get('chat-room-options:click')({target:{closest:()=>({dataset:{chatOption:'1'}})}});
+ await new Promise(resolve=>setImmediate(resolve));
+ const groupArgs=rpcCalls.filter(x=>x.name==='get_or_create_chat_room').at(-1).args;
+ assert.equal(groupArgs.p_room_type,'group');assert.equal(groupArgs.p_group_id,'g1');
+ assert.equal(getElementById('chat-room-title').textContent,'Group B · Cohort 3');
+ assert.equal(getElementById('chat-conversation-view').classList.contains('hidden'),false);
+ assert.equal(getElementById('chat-list-view').classList.contains('hidden'),true);
+ signout('SIGNED_OUT');
+ console.log('Chat directory UI smoke tests passed for mentor and mentee.');
 })().catch(e=>{console.error(e);process.exitCode=1});
