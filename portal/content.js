@@ -11,6 +11,7 @@
   let sessions = [];
   let recordings = [];
   let editingLessonId = null;
+  let editingSessionId = null;
   let previewActive = false;
   let realRole = null;
   let realUser = null;
@@ -55,6 +56,10 @@
 
   function canManageItem(item) {
     return isManager() && (item.group_id || "") === activeGroupId;
+  }
+
+  function canManageOwn(item) {
+    return canManageItem(item) && (role === "administrator" || item.created_by === user?.id);
   }
 
   function getRoot() { return $("content-workspace"); }
@@ -142,7 +147,7 @@
       </button>`).join("");
   }
 
-  function selectSection(id) {
+  function selectSection(id, loadTasks = true) {
     if (!sectionDefinitions.some(s => s.id === id) || !loaded) return;
     activeSection = id;
     getRoot()?.querySelectorAll("[data-workspace-section]").forEach(button => {
@@ -153,7 +158,7 @@
     getRoot()?.querySelectorAll("[data-workspace-panel]").forEach(panel => {
       panel.hidden = panel.dataset.workspacePanel !== id;
     });
-    if (id === "tasks") window.GK_WEEKLY_TASKS?.show();
+    if (id === "tasks" && loadTasks) window.GK_WEEKLY_TASKS?.show();
   }
 
   async function loadCohorts() {
@@ -221,7 +226,7 @@
     const cohortId = activeCohortId, groupId = activeGroupId;
     const isCurrent = () => generation === contentGeneration && context === contextGeneration;
     const learner = role === "mentee";
-    loaded = false; editingLessonId = null;
+    loaded = false; editingLessonId = null; editingSessionId = null;
     lessons = []; resources = []; sessions = []; recordings = [];
     renderNavigation();setMessage("");
     if (!scopeReady()) {
@@ -288,7 +293,7 @@
       sectionPanel("lessons", "Lessons", lessonRows, "No lessons are available yet.", manager ? actionPanel(editingLessonId ? "Edit lesson" : "+ Create a lesson", renderLessonForm(), Boolean(editingLessonId)) : "") +
       `<section id="workspace-panel-tasks" class="workspace-section" data-workspace-panel="tasks" aria-label="Weekly tasks" ${activeSection === "tasks" ? "" : "hidden"}><div id="weekly-task-root"></div></section>` +
       sectionPanel("resources", "Learning resources", resourceRows, "No learning resources are available yet.", manager ? (lessons.length ? actionPanel("+ Add learning resource", renderResourceForm()) : '<p class="workspace-empty">Create a lesson before adding a learning resource.</p>') : "") +
-      sectionPanel("sessions", "Live sessions", sessionRows, "No live sessions have been scheduled.", manager ? actionPanel("+ Schedule live session", renderSessionForm()) : "") +
+      sectionPanel("sessions", "Live sessions", sessionRows, "No live sessions have been scheduled.", manager ? actionPanel(editingSessionId ? "Edit live session" : "+ Schedule live session", renderSessionForm(), Boolean(editingSessionId)) : "") +
       sectionPanel("recordings", "Recordings", recordingRows, "No recordings are available yet.", manager ? (sessions.some(canManageItem) ? actionPanel("+ Add session recording", renderRecordingForm()) : '<p class="workspace-empty">Schedule a session in this scope before adding a recording.</p>') : "");
     renderNavigation();
     bindContentEvents();
@@ -369,14 +374,14 @@
             ${lesson.group_id ? "" : '<span class="content-status">Cohort-wide</span>'}
             <span class="content-status">${escapeHTML(lesson.status)}</span>
           </div>
-          ${canManageItem(lesson) ? `
-            <button type="button" class="button-secondary"
-              data-edit-lesson="${escapeHTML(lesson.id)}">Edit</button>
-          ` : ""}
+          ${canManageOwn(lesson) ? `<div class="workspace-record-actions">
+            <button type="button" class="button-secondary" data-edit-lesson="${escapeHTML(lesson.id)}">Edit</button>
+            <button type="button" class="button-secondary content-delete" data-delete-lesson="${escapeHTML(lesson.id)}">Delete</button>
+          </div>` : ""}
         </div>
         <p class="content-status">Week ${escapeHTML(lesson.week_number ?? 1)}</p>
         <div class="lesson-body">${escapeHTML(lesson.content || "")}</div>
-        ${lesson.weekly_task ? `<div class="panel-note"><strong>Task for the week</strong><p>${escapeHTML(lesson.weekly_task)}</p>${!previewActive && lesson.status === "published" ? `<button type="button" class="button-secondary" data-weekly-task-lesson="${escapeHTML(lesson.id)}">${role === "mentee" ? "My submission" : "View task submissions"}</button>` : ""}</div>` : ""}
+        ${lesson.weekly_task ? `<div class="panel-note"><strong>Task for the week</strong><p>${escapeHTML(lesson.weekly_task)}</p>${!previewActive && lesson.status === "published" ? `<button type="button" class="${role === "mentee" ? "" : "button-secondary"}" data-weekly-task-lesson="${escapeHTML(lesson.id)}">${role === "mentee" ? "Submit weekly task" : "View task submissions"}</button>` : ""}</div>` : ""}
       </article>
     `;
   }
@@ -450,41 +455,45 @@
   }
 
   function renderSessionForm() {
+    const session = sessions.find(s => s.id === editingSessionId);
+    const localTime = value => value ? new Date(new Date(value).getTime() + 3600000).toISOString().slice(0,16) : "";
+    const platform = session?.meeting_platform || "Google Meet";
     return `
       <section class="content-section">
 
         <form id="session-form" class="content-form">
           <p class="muted">All session times use Africa/Lagos (WAT, UTC+1).</p>
           <label for="session-title">Session title</label>
-          <input id="session-title" required maxlength="200">
+          <input id="session-title" required maxlength="200" value="${escapeHTML(session?.title || "")}">
 
           <div class="form-grid">
             <div>
               <label for="session-start">Start date and time</label>
-              <input id="session-start" type="datetime-local" required>
+              <input id="session-start" type="datetime-local" required value="${escapeHTML(localTime(session?.starts_at))}">
             </div>
             <div>
               <label for="session-end">End date and time</label>
-              <input id="session-end" type="datetime-local" required>
+              <input id="session-end" type="datetime-local" required value="${escapeHTML(localTime(session?.ends_at))}">
             </div>
           </div>
 
           <label for="session-platform">Meeting platform</label>
           <select id="session-platform">
-            <option value="Google Meet">Google Meet</option>
-            <option value="Zoom">Zoom</option>
-            <option value="Other">Other</option>
+            <option value="Google Meet" ${platform === "Google Meet" ? "selected" : ""}>Google Meet</option>
+            <option value="Zoom" ${platform === "Zoom" ? "selected" : ""}>Zoom</option>
+            <option value="Other" ${platform === "Other" ? "selected" : ""}>Other</option>
           </select>
 
           <div id="session-password-field">
             <label for="session-password">Meeting password (optional)</label>
-            <input id="session-password" type="text" autocomplete="off">
+            <input id="session-password" type="text" autocomplete="off" value="${escapeHTML(session?.meeting_password || "")}">
           </div>
 
           <label for="session-url">Meeting link (HTTPS)</label>
-          <input id="session-url" type="url" placeholder="https://" required>
+          <input id="session-url" type="url" placeholder="https://" required value="${escapeHTML(session?.meeting_url || "")}">
 
-          <button type="submit">Schedule session</button>
+          <div class="form-actions"><button type="submit">${session ? "Save session" : "Schedule session"}</button>
+          ${session ? '<button type="button" id="session-cancel" class="button-secondary">Cancel</button>' : ""}</div>
         </form>
       </section>
     `;
@@ -501,7 +510,9 @@
       ${session.meeting_platform ? `<p><strong>Platform:</strong> ${escapeHTML(session.meeting_platform)}</p>` : ""}
       ${session.meeting_password ? `<p class="access-code"><strong>Meeting passcode:</strong> <code>${escapeHTML(session.meeting_password)}</code></p>` : ""}
       <div class="workspace-record-actions">${session.status === "scheduled" && link.startsWith("https://") ? `<a class="workspace-join" href="${escapeHTML(link)}" target="_blank" rel="noopener noreferrer">Join session</a>` : ""}
-      ${count ? `<button type="button" class="button-secondary" data-show-recordings>View ${count} recording${count === 1 ? "" : "s"}</button>` : ""}</div>
+      ${count ? `<button type="button" class="button-secondary" data-show-recordings>View ${count} recording${count === 1 ? "" : "s"}</button>` : ""}
+      ${canManageOwn(session) ? `<button type="button" class="button-secondary" data-edit-session="${escapeHTML(session.id)}">Edit</button>
+      <button type="button" class="button-secondary content-delete" data-delete-session="${escapeHTML(session.id)}">Delete</button>` : ""}</div>
     </article>`;
   }
 
@@ -536,7 +547,7 @@
 
     document.querySelectorAll("[data-edit-lesson]").forEach(button => {
       button.addEventListener("click", () => {
-        if (!lessons.some(l => l.id === button.dataset.editLesson && canManageItem(l))) return;
+        if (!lessons.some(l => l.id === button.dataset.editLesson && canManageOwn(l))) return;
         editingLessonId = button.dataset.editLesson;
         activeSection = "lessons";
         renderContent();
@@ -546,10 +557,26 @@
 
     $("resource-form")?.addEventListener("submit", saveResource);
     $("session-form")?.addEventListener("submit", saveSession);
+    $("session-cancel")?.addEventListener("click", () => { editingSessionId = null; renderContent(); });
+    getRoot()?.querySelectorAll("[data-edit-session]").forEach(button => button.addEventListener("click", () => {
+      if (!sessions.some(s => s.id === button.dataset.editSession && canManageOwn(s))) return;
+      editingSessionId = button.dataset.editSession;
+      activeSection = "sessions";
+      renderContent();
+      $("session-form")?.scrollIntoView({behavior:"smooth"});
+    }));
+    for (const [kind,items] of [["lesson",lessons],["session",sessions]]) {
+      getRoot()?.querySelectorAll(`[data-delete-${kind}]`).forEach(button => button.addEventListener("click", () => {
+        const id = button.dataset[kind === "lesson" ? "deleteLesson" : "deleteSession"];
+        const item = items.find(row => row.id === id);
+        if (item && canManageOwn(item)) void deleteLearningItem(kind,item,button);
+      }));
+    }
     getRoot()?.querySelectorAll("[data-workspace-search]").forEach(input => input.addEventListener("input", () => filterSection(input)));
     getRoot()?.querySelectorAll("[data-weekly-task-lesson]").forEach(button => button.addEventListener("click", () => {
-      selectSection("tasks");
-      window.GK_WEEKLY_TASKS?.focusLesson(button.dataset.weeklyTaskLesson);
+      selectSection("tasks", role !== "mentee");
+      if (role === "mentee") window.GK_WEEKLY_TASKS?.openLesson(button.dataset.weeklyTaskLesson);
+      else window.GK_WEEKLY_TASKS?.focusLesson(button.dataset.weeklyTaskLesson);
     }));
     getRoot()?.querySelectorAll("[data-show-recordings]").forEach(button => button.addEventListener("click", () => {
       selectSection("recordings");
@@ -601,7 +628,7 @@
 
     if (!payload.title) return;
 
-    if (!isManager() || (existing && !canManageItem(existing))) return;
+    if (!isManager() || (existing && !canManageOwn(existing))) return;
     const scope = saveScope(event); if (!scope) return;
 
     try {
@@ -628,6 +655,19 @@
     } catch (error) {
       saveError(scope,"Lesson could not be saved: " + error.message);
     } finally { if (scope.submit) scope.submit.disabled=false; }
+  }
+
+  async function deleteLearningItem(kind,item,button) {
+    if (button.disabled || !canManageOwn(item) || !window.confirm(`Permanently delete "${item.title}"? Items with linked submissions, resources or recordings cannot be deleted.`)) return;
+    button.disabled = true;
+    const scope = {cohortId:activeCohortId,groupId:activeGroupId,userId:user.id,context:contextGeneration};
+    try {
+      const {data,error} = await db.rpc("delete_portal_learning_item",{p_kind:kind,p_id:item.id});
+      if (error) throw error;
+      if (!data) throw new Error("No item was deleted.");
+      await saved(scope,kind === "lesson" ? "Lesson deleted." : "Live session deleted.");
+    } catch (error) { saveError(scope,"Could not delete: " + error.message); }
+    finally { button.disabled = false; }
   }
 
   function saveScope(event) {
@@ -700,7 +740,8 @@
 
   async function saveSession(event) {
     event.preventDefault();
-    if (!isManager()) return;
+    const existing = sessions.find(s => s.id === editingSessionId);
+    if (!isManager() || (existing && !canManageOwn(existing))) return;
 
     const start = new Date($("session-start").value + ":00+01:00");
     const end = new Date($("session-end").value + ":00+01:00");
@@ -726,8 +767,7 @@
         meeting_platform: platform,
         meeting_url: url,
         meeting_password: $("session-password").value.trim() || null,
-        status: "scheduled",
-        created_by: user.id
+        status: existing?.status || "scheduled"
       };
 
       if (!payload.title) throw new Error("Enter a session title.");
@@ -748,17 +788,20 @@
 
       const { data: conflicts, error: conflictError } = await conflictsQuery;
       if (conflictError) throw conflictError;
-      if (conflicts?.length) {
+      if (payload.status === "scheduled" && conflicts?.some(s => s.id !== existing?.id)) {
         throw new Error("This group already has a scheduled session during that time. Choose another time.");
       }
 
       if (!sameContext(scope)) return;
-      const { error } = await db.from("live_sessions").insert(payload);
-      if (error) throw error;
-
-      await saved(scope,"Live session scheduled.");
+      const result = existing
+        ? await db.from("live_sessions").update(payload).eq("id",existing.id).select("id").maybeSingle()
+        : await db.from("live_sessions").insert({...payload,created_by:user.id});
+      if (result.error) throw result.error;
+      if (existing && !result.data) throw new Error("No session was updated. Check permissions.");
+      if (sameScope(scope)) editingSessionId = null;
+      await saved(scope,existing ? "Live session updated." : "Live session scheduled.");
     } catch (error) {
-      saveError(scope,"Session could not be scheduled: " + error.message);
+      saveError(scope,"Session could not be saved: " + error.message);
     } finally { if (scope.submit) scope.submit.disabled=false; }
   }
 
@@ -862,7 +905,7 @@
     getRoot()?.remove();
     cohorts = []; groups = []; lessons = []; resources = []; sessions = []; recordings = [];
     activeCohortId = ""; activeGroupId = ""; activeSection = "lessons";
-    editingLessonId = null; loaded = false; pendingScope = null;
+    editingLessonId = null; editingSessionId = null; loaded = false; pendingScope = null;
   }
 
   window.addEventListener("gk:open-learning", event => {

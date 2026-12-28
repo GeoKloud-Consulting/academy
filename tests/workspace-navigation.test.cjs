@@ -19,9 +19,9 @@ function node(id) {
 const get = id => {if (id==='content-workspace'&&!nodes.has(id)) return null;if(!nodes.has(id))nodes.set(id,node(id));return nodes.get(id)};
 const document={getElementById:get,createElement:()=>node(''),querySelectorAll:()=>[]};
 const cohort={id:'c1',name:'Cohort 3'}, shared={id:'l0',cohort_id:'c1',group_id:null,title:'Shared lesson',status:'published',week_number:1},
-groupLesson={id:'l1',cohort_id:'c1',group_id:'g1',title:'Group lesson',status:'published',week_number:2};
+groupLesson={created_by:'mentor1',weekly_task:'Create a GIS map',id:'l1',cohort_id:'c1',group_id:'g1',title:'Group lesson',status:'published',week_number:2};
 const group={id:'g1',cohort_id:'c1',name:'Group B',lead_mentor_id:'mentor1'};
-const session={id:'s1',cohort_id:'c1',group_id:'g1',title:'Learning meeting',starts_at:'2027-01-02T10:00:00Z',ends_at:'2027-01-02T11:00:00Z',status:'scheduled'};
+const session={created_by:'mentor1',id:'s1',cohort_id:'c1',group_id:'g1',title:'Learning meeting',starts_at:'2027-01-02T10:00:00Z',ends_at:'2027-01-02T11:00:00Z',status:'scheduled'};
 let currentRole='mentee',writes=[];
 function from(table){
   const ops=[];
@@ -71,6 +71,8 @@ function verifyCards(){
   let html=verifyCards();
   assert.equal(get('content-group').value,'g1','mentee group must retain membership cohort id');
   assert.match(html,/Group lesson/);
+  assert.match(html,/Submit weekly task/);
+  assert.doesNotMatch(html,/data-edit-session|data-delete-session|data-delete-lesson/);
   assert.doesNotMatch(html,/id="lesson-form"|id="resource-form"|id="session-form"|class="recording-form/);
   assert.ok(calls.some(c=>c.table==='lessons'&&c.ops.some(o=>o[0]==='eq'&&o[1]==='status'&&o[2]==='published')));
   assert.ok(calls.some(c=>c.table==='recordings'&&c.ops.some(o=>o[0]==='eq'&&o[1]==='is_published'&&o[2]===true)));
@@ -90,6 +92,14 @@ function verifyCards(){
   assert.match(html,/class="recording-form/);
   assert.doesNotMatch(html,/data-edit-lesson="l0"/,'group manager must not edit shared lesson');
   assert.match(html,/data-edit-lesson="l1"/);
+  assert.match(html,/data-delete-lesson="l1"/);
+  assert.match(html,/data-edit-session="s1"/);
+  assert.match(html,/data-delete-session="s1"/);
+  groupLesson.created_by='someone-else';session.created_by='someone-else';
+  window._test.renderContent();
+  assert.doesNotMatch(get('content-sections').innerHTML,/data-edit-lesson="l1"|data-delete-lesson="l1"|data-edit-session|data-delete-session/);
+  groupLesson.created_by='mentor1';session.created_by='mentor1';
+  window._test.renderContent();
   assert.equal(typeof get('resource-form').events.get('submit'),'function');
   // Resource form is bound even though it no longer has a resource-type field.
   get('resource-file').files=[];

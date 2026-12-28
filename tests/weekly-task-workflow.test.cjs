@@ -35,9 +35,10 @@ function mount(role,previewActive=false){window.GK_WEEKLY_TASKS.mount({root,db,r
 const button=(action,id)=>({target:{closest:()=>({dataset:{taskAction:action,id}})}});
 const submit=(kind,fields,value)=>({target:{dataset:{taskForm:kind},fields,elements:{files:{files:[]}}},submitter:{value},preventDefault(){}});
 (async()=>{
-  mount('mentee');await flush();assert.match(root.innerHTML,/My weekly tasks/);assert.match(root.list.innerHTML,/Start submission/);assert.equal(attention,2);
+  mount('mentee');await flush();assert.match(root.innerHTML,/My weekly tasks/);assert.match(root.list.innerHTML,/Submit weekly task/);assert.equal(attention,2);
   assert.doesNotMatch(root.innerHTML,/Google Form for this cohort|data-task-form="settings"/);
-  listeners.click(button('start','lesson1'));await flush();assert.match(root.innerHTML,/Submit for mentor review/);
+  assert.match(root.innerHTML,/Open submission form/);
+  listeners.submit(submit('start',{lesson:'lesson1'}));await flush();assert.match(root.innerHTML,/Submit for mentor review/);
   assert.match(root.innerHTML,/&lt;script&gt;/);assert.doesNotMatch(root.innerHTML,/<script>/);
   assert.doesNotMatch(root.innerHTML,/Open Google Form|Approve task|Record final submission/);
   root.draft={elements:{caption:{value:'Map draft'},notes:{value:'Notes'},work_url:{value:'https://example.com/map'},files:{files:[]}}};
@@ -66,6 +67,12 @@ const submit=(kind,fields,value)=>({target:{dataset:{taskForm:kind},fields,eleme
   listeners.submit(submit('complete',{linkedin:detail.linkedin_url,confirmed:'on'}));await flush();
   assert.ok(calls.some(([name,args])=>name==='complete_weekly_task'&&args.p_version===2&&args.p_form_confirmed===true));
   assert.match(root.innerHTML,/Final submission recorded/);
+  list={entries:[{lesson_id:'lesson1',title:'GIS Map',week_number:1,status:'not_submitted',can_start:true}]};
+  detail={...base};
+  mount('mentee');await flush();window.GK_WEEKLY_TASKS.openLesson('lesson1');await flush();
+  assert.match(root.innerHTML,/Submit for mentor review/,'lesson button must navigate directly to the form');
+  list={entries:[{lesson_id:'lesson1',title:'GIS Map',week_number:1,status:'awaiting_mentor',can_start:false}]};
+  mount('mentee');await flush();assert.match(root.list.innerHTML,/Contact Academy admin/);assert.doesNotMatch(root.list.innerHTML,/data-task-action="start"/);
   list={entries:[],form_url:'https://forms.gle/example',form_configured:true};
   mount('administrator');await flush();assert.match(root.innerHTML,/Google Form for this cohort/);assert.match(root.innerHTML,/data-task-form="settings"/);
   const count=calls.length;mount('mentee',true);await flush();assert.equal(calls.length,count,'role preview must not fetch private submissions');

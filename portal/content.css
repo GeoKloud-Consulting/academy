@@ -248,3 +248,10 @@
 @media(max-width:600px){.task-filters{grid-template-columns:1fr 1fr}.task-filters label:first-child{grid-column:1/-1}.task-record{flex-direction:column;align-items:stretch;padding:12px}.task-record-actions{align-items:flex-start;flex-direction:row;justify-content:space-between;flex-wrap:wrap}.task-surface,.task-history,.task-form-settings{padding:12px}.task-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .workspace-nav-detail.task-attention{font-weight:750;color:#9b5213}
+
+/* Explicit submission entry and author-only content actions. */
+.task-start { margin: 0 0 18px; }
+.task-start .content-form { max-width: 560px; }
+.content-delete.button-secondary { color: #9c2929; }
+.content-delete.button-secondary:hover { background: #fff0f0; }
+.task-status-awaiting_mentor { background: #fff2d6; color: #775119; }

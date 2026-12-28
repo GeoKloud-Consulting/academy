@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const BUCKET="weekly-task-submissions", MAX_FILES=5, MAX_BYTES=10*1024*1024;
-  const labels={not_submitted:"Not submitted",draft:"Draft",submitted:"Under review",
+  const labels={not_submitted:"Not submitted",awaiting_mentor:"Awaiting mentor assignment",draft:"Draft",submitted:"Under review",
     changes_requested:"Corrections requested",revising:"Revision in progress",approved:"Approved",completed:"Final submitted (self-reported)"};
   const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch]);
   const safeHttps=value=>{
@@ -36,7 +36,12 @@
     setBusy(s,true);message(s,"");
     try{await fn();}
     catch(error){if(current(s))message(s,error.message||"Could not complete the request. Try again.",true);}
-    finally{if(current(s))setBusy(s,false);}
+    finally{
+      if(current(s)){
+        setBusy(s,false);
+        if(s.pendingLesson){const id=s.pendingLesson;s.pendingLesson="";openLesson(id);}
+      }
+    }
   }
   const statusLine=()=>'<p data-task-message class="task-message message" role="status" aria-live="polite"></p>';
   function empty(text){return `<p class="workspace-empty">${escapeHTML(text)}</p>`;}
@@ -64,11 +69,17 @@
         <input id="task-google-form" name="url" type="url" maxlength="2048" placeholder="https://forms.gle/…" value="${escapeHTML(s.data?.form_url||"")}">
         <p class="muted">Only approved mentees can access this link through the task workflow. Leave blank to remove it.</p>
         <button type="submit">Save cohort form</button></form></details>`:"";
+    const available = entries.filter(e=>e.can_start);
+    const startForm = s.role==="mentee" ? `<section class="task-surface task-start"><h4>Submit your weekly task</h4>
+      ${available.length?`<form data-task-form="start" class="content-form"><label for="task-lesson-select">Select a weekly task</label>
+      <select id="task-lesson-select" name="lesson" required><option value="">Choose your task</option>
+      ${available.map(e=>`<option value="${escapeHTML(e.lesson_id)}">Week ${escapeHTML(e.week_number)} · ${escapeHTML(e.title)} — ${escapeHTML(labels[e.status]||e.status)}</option>`).join("")}</select>
+      <button type="submit">Open submission form</button></form>`:empty(entries.some(e=>e.status==="awaiting_mentor")?"Ask Academy admin to assign your mentor before submitting.":"No new tasks are ready for submission. Published tasks and existing submissions are listed below.")}</section>` : "";
     s.root.innerHTML=`<div class="task-heading"><div><h3>${s.role==="mentee"?"My weekly tasks":"Weekly task submissions"}</h3>
       <p class="muted">${s.role==="administrator"?"Monitor assigned work and reviews across your selected cohort or group.":s.role==="mentor"?"Review your group's weekly tasks and give feedback.":"Submit your work privately for mentor approval before publishing on LinkedIn."}</p></div>
       <button type="button" class="button-secondary" data-task-action="refresh">Refresh</button></div>
       ${statusLine()}<div class="task-metrics">${metrics.map(([name,value])=>`<div class="task-metric"><span>${escapeHTML(name)}</span><strong>${value}</strong></div>`).join("")}</div>
-      ${formSettings}
+      ${startForm}${formSettings}
       <div class="task-filters"><label>Search<input data-task-filter="search" type="search" value="${escapeHTML(s.search)}" placeholder="${s.role==="mentee"?"Search tasks":"Search mentee, group or task"}"></label>
       <label>Status<select data-task-filter="status"><option value="">All statuses</option>${Object.entries(labels).map(([id,label])=>`<option value="${id}" ${s.filter===id?"selected":""}>${escapeHTML(label)}</option>`).join("")}</select></label>
       <label>Week<select data-task-filter="week"><option value="">All weeks</option>${[...new Set(entries.map(e=>Number(e.week_number)))].sort((a,b)=>a-b).map(week=>`<option value="${week}" ${s.week===String(week)?"selected":""}>Week ${week}</option>`).join("")}</select></label></div>
@@ -86,8 +97,25 @@
       return `<article class="task-record"><div class="task-record-main"><span class="task-week">Week ${escapeHTML(e.week_number)}</span><h4>${escapeHTML(title)}</h4>
       <p class="muted">${escapeHTML(subtitle)}</p>${s.role==="mentee"&&e.weekly_task?`<p class="task-instructions-preview">${escapeHTML(e.weekly_task)}</p>`:""}</div>
       <div class="task-record-actions">${badge(e.status)}
-      ${canOpen?`<button type="button" class="button-secondary" data-task-action="open" data-id="${escapeHTML(e.submission_id)}">${e.status==="draft"&&s.role==="mentee"?"Continue draft":e.status==="submitted"&&s.role==="mentor"?"Review":"View task"}</button>`:canStart?`<button type="button" data-task-action="start" data-id="${escapeHTML(e.lesson_id)}">Start submission</button>`:""}</div></article>`;
-    }).join(""):empty((s.data?.entries||[]).length?"No tasks match your filters.":"No published weekly tasks with an assigned mentor are available for this scope yet.")}`;
+      ${canOpen?`<button type="button" class="button-secondary" data-task-action="open" data-id="${escapeHTML(e.submission_id)}">${e.status==="draft"&&s.role==="mentee"?"Continue submission":e.status==="submitted"&&s.role==="mentor"?"Review":"View task"}</button>`:canStart?`<button type="button" data-task-action="start" data-id="${escapeHTML(e.lesson_id)}">Submit weekly task</button>`:e.status==="awaiting_mentor"?'<span class="muted">Contact Academy admin to assign your mentor.</span>':""}</div></article>`;
+    }).join(""):empty((s.data?.entries||[]).length?"No tasks match your filters.":"No published weekly tasks are available for this scope yet.")}`;
+  }
+  async function openTaskForLesson(s,id){
+    if(s.role!=="mentee")return;
+    if(!s.data)await loadList(s);
+    if(!current(s))return;
+    const entry=(s.data?.entries||[]).find(e=>e.lesson_id===id);
+    if(!entry){s.lessonId="";renderList(s);throw new Error("This task is not published for you yet. Ask your mentor to check its publication and group.");}
+    if(entry.submission_id){
+      await loadDetail(s,entry.submission_id);
+    }else if(entry.can_start){
+      const submission=await rpc(s,"start_weekly_task",{p_lesson:id});
+      if(current(s))await loadDetail(s,submission);
+    }else{
+      s.lessonId=id;renderList(s);
+      throw new Error("You need an assigned mentor before you can submit this task. Contact Academy admin.");
+    }
+    if(current(s))s.root.scrollIntoView({block:"start"});
   }
   async function loadDetail(s,id){
     const detail=await rpc(s,"get_weekly_task_detail",{p_submission:id});
@@ -154,6 +182,7 @@
       ${statusLine()}<section class="task-surface"><span class="task-week">Week ${escapeHTML(d.week_number)}</span>
       <h3>${escapeHTML(d.title)}</h3>${s.role!=="mentee"?`<p class="muted">${escapeHTML(d.mentee_name)}</p>`:""}
       ${d.weekly_task?`<h4>Task instructions</h4><p class="task-text">${escapeHTML(d.weekly_task)}</p>`:""}</section>
+      ${s.role==="mentee"&&d.status==="draft"&&!d.can_edit?empty("This draft is not currently editable. Ask Academy admin to check your mentor assignment and the lesson’s publication status."):""}
       ${draft}${corrections}${completion}${completed}
       ${versions.filter(x=>!(d.can_edit&&x.id===v?.id)).length?`<section class="task-history"><h4>Submission history</h4>${versions.filter(x=>!(d.can_edit&&x.id===v?.id)).map((item,i)=>historyVersion(item,i===0)).join("")}</section>`:""}
       ${review}`;
@@ -212,8 +241,9 @@
       switch(action){
         case "refresh":case "back":await loadList(s);if(current(s))s.root.scrollIntoView({block:"start"});break;
         case "open":await loadDetail(s,id);if(current(s))s.root.scrollIntoView({block:"start"});break;
-        case "start":case "revise":{
-          const submission=await rpc(s,"start_weekly_task",{p_lesson:action==="revise"?s.detail.lesson_id:id});
+        case "start":await openTaskForLesson(s,id);break;
+        case "revise":{
+          const submission=await rpc(s,"start_weekly_task",{p_lesson:s.detail.lesson_id});
           if(current(s)){await loadDetail(s,submission);s.root.scrollIntoView({block:"start"});}break;
         }
         case "upload":await uploadFiles(s);break;
@@ -240,7 +270,9 @@
     event.preventDefault();const kind=form.dataset.taskForm,submitter=event.submitter?.value;
     const fields=Object.fromEntries(new FormData(form));
     void operation(s,async()=>{
-      if(kind==="settings"){
+      if(kind==="start"){
+        await openTaskForLesson(s,fields.lesson);
+      }else if(kind==="settings"){
         await rpc(s,"set_weekly_task_form",{p_cohort:s.cohortId,p_url:fields.url||""});
         if(current(s)){await loadList(s);message(s,"Cohort Google Form settings saved.");}
       }else if(kind==="draft"){
@@ -260,7 +292,7 @@
   }
   function mount(context){
     reset();
-    const s=scope={...context,data:null,detail:null,busy:false,loaded:false,search:"",filter:"",week:"",lessonId:""};
+    const s=scope={...context,data:null,detail:null,busy:false,loaded:false,search:"",filter:"",week:"",lessonId:"",pendingLesson:""};
     if(!s.root)return;
     if(s.previewActive){s.root.innerHTML=empty("Weekly task submissions contain private learner work and are available from the administrator’s own workspace, not a role preview.");return;}
     s.root.addEventListener("click",e=>onClick(s,e),{signal:(s.controller=new AbortController()).signal});
@@ -283,6 +315,13 @@
       catch(error){if(current(s))s.root.innerHTML=statusLine()+'<button type="button" class="button-secondary" data-task-action="refresh">Try again</button>';throw error;}
     });
   }
+  function openLesson(id){
+    const s=scope;
+    if(!s||s.previewActive||s.role!=="mentee")return;
+    if(s.busy){s.pendingLesson=id;return;}
+    if(!s.data)showLoading(s);
+    void operation(s,async()=>{await loadList(s);if(current(s))await openTaskForLesson(s,id);});
+  }
   function focusLesson(id){
     if(!scope||scope.previewActive)return;
     scope.lessonId=id;
@@ -290,5 +329,5 @@
   }
   function reset(){if(scope){scope.controller?.abort();scope=null;}}
   window.addEventListener?.("focus",()=>{if(scope&&!scope.previewActive)void refreshAttention(scope);});
-  window.GK_WEEKLY_TASKS={mount,show,focusLesson,reset};
+  window.GK_WEEKLY_TASKS={mount,show,focusLesson,openLesson,reset};
 })();
