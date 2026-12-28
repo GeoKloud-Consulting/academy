@@ -23,6 +23,7 @@
   let pendingScope = null;
   const sectionDefinitions = [
     { id: "lessons", name: "Lessons", detail: "Weekly learning and practical tasks" },
+    { id: "tasks", name: "Weekly tasks", detail: "Submissions and mentor approval" },
     { id: "resources", name: "Resources", detail: "PDFs, guides and learning links" },
     { id: "sessions", name: "Live sessions", detail: "Upcoming and past meetings" },
     { id: "recordings", name: "Recordings", detail: "Watch or download session recordings" }
@@ -133,7 +134,7 @@
   function renderNavigation() {
     const nav = $("workspace-navigation");
     if (!nav) return;
-    const counts = { lessons: lessons.length, resources: resources.length, sessions: sessions.length, recordings: recordings.length };
+    const counts = { lessons: lessons.length, tasks: lessons.filter(l => l.status === "published" && String(l.weekly_task || "").trim()).length, resources: resources.length, sessions: sessions.length, recordings: recordings.length };
     nav.innerHTML = sectionDefinitions.map(section => `
       <button type="button" class="workspace-nav-card${section.id === activeSection ? " is-active" : ""}" data-workspace-section="${section.id}" aria-pressed="${section.id === activeSection}" aria-controls="workspace-panel-${section.id}" ${loaded ? "" : "disabled"}>
         <span class="workspace-nav-top"><strong>${section.name}</strong><span class="workspace-count">${loaded ? counts[section.id] : "—"}</span></span>
@@ -152,6 +153,7 @@
     getRoot()?.querySelectorAll("[data-workspace-panel]").forEach(panel => {
       panel.hidden = panel.dataset.workspacePanel !== id;
     });
+    if (id === "tasks") window.GK_WEEKLY_TASKS?.show();
   }
 
   async function loadCohorts() {
@@ -214,6 +216,7 @@
   async function loadCohortContent() {
     const container = $("content-sections");
     if (!container) return;
+    window.GK_WEEKLY_TASKS?.reset();
     const generation = ++contentGeneration, context = contextGeneration;
     const cohortId = activeCohortId, groupId = activeGroupId;
     const isCurrent = () => generation === contentGeneration && context === contextGeneration;
@@ -283,11 +286,17 @@
     const recordingRows = recordings.map(renderRecording).join("");
     container.innerHTML =
       sectionPanel("lessons", "Lessons", lessonRows, "No lessons are available yet.", manager ? actionPanel(editingLessonId ? "Edit lesson" : "+ Create a lesson", renderLessonForm(), Boolean(editingLessonId)) : "") +
+      `<section id="workspace-panel-tasks" class="workspace-section" data-workspace-panel="tasks" aria-label="Weekly tasks" ${activeSection === "tasks" ? "" : "hidden"}><div id="weekly-task-root"></div></section>` +
       sectionPanel("resources", "Learning resources", resourceRows, "No learning resources are available yet.", manager ? (lessons.length ? actionPanel("+ Add learning resource", renderResourceForm()) : '<p class="workspace-empty">Create a lesson before adding a learning resource.</p>') : "") +
       sectionPanel("sessions", "Live sessions", sessionRows, "No live sessions have been scheduled.", manager ? actionPanel("+ Schedule live session", renderSessionForm()) : "") +
       sectionPanel("recordings", "Recordings", recordingRows, "No recordings are available yet.", manager ? (sessions.some(canManageItem) ? actionPanel("+ Add session recording", renderRecordingForm()) : '<p class="workspace-empty">Schedule a session in this scope before adding a recording.</p>') : "");
     renderNavigation();
     bindContentEvents();
+    window.GK_WEEKLY_TASKS?.mount({root:$("weekly-task-root"),db,role,user,cohortId:activeCohortId,groupId:activeGroupId,previewActive,onAttention:count => {
+      const detail = getRoot()?.querySelector('[data-workspace-section="tasks"] .workspace-nav-detail');
+      if (detail) {detail.textContent = count ? (role === "mentee" ? count + " need your attention" : count + " awaiting review") : "Submissions and mentor approval";detail.classList.toggle("task-attention",count>0);}
+    }});
+    if (activeSection === "tasks") window.GK_WEEKLY_TASKS?.show();
   }
 
   function filterSection(input) {
@@ -367,7 +376,7 @@
         </div>
         <p class="content-status">Week ${escapeHTML(lesson.week_number ?? 1)}</p>
         <div class="lesson-body">${escapeHTML(lesson.content || "")}</div>
-        ${lesson.weekly_task ? `<div class="panel-note"><strong>Task for the week</strong><p>${escapeHTML(lesson.weekly_task)}</p></div>` : ""}
+        ${lesson.weekly_task ? `<div class="panel-note"><strong>Task for the week</strong><p>${escapeHTML(lesson.weekly_task)}</p>${!previewActive && lesson.status === "published" ? `<button type="button" class="button-secondary" data-weekly-task-lesson="${escapeHTML(lesson.id)}">${role === "mentee" ? "My submission" : "View task submissions"}</button>` : ""}</div>` : ""}
       </article>
     `;
   }
@@ -538,6 +547,10 @@
     $("resource-form")?.addEventListener("submit", saveResource);
     $("session-form")?.addEventListener("submit", saveSession);
     getRoot()?.querySelectorAll("[data-workspace-search]").forEach(input => input.addEventListener("input", () => filterSection(input)));
+    getRoot()?.querySelectorAll("[data-weekly-task-lesson]").forEach(button => button.addEventListener("click", () => {
+      selectSection("tasks");
+      window.GK_WEEKLY_TASKS?.focusLesson(button.dataset.weeklyTaskLesson);
+    }));
     getRoot()?.querySelectorAll("[data-show-recordings]").forEach(button => button.addEventListener("click", () => {
       selectSection("recordings");
       $("workspace-title-recordings")?.scrollIntoView({block:"nearest"});
@@ -844,6 +857,7 @@
   }
 
   function resetWorkspace() {
+    window.GK_WEEKLY_TASKS?.reset();
     contextGeneration++; contentGeneration++;
     getRoot()?.remove();
     cohorts = []; groups = []; lessons = []; resources = []; sessions = []; recordings = [];

@@ -57,10 +57,10 @@ async function login(role,id){
 }
 function verifyCards(){
   const html=get('workspace-navigation').innerHTML;
-  for(const section of ['lessons','resources','sessions','recordings']) assert.match(html,new RegExp('data-workspace-section="'+section+'"'));
+  for(const section of ['lessons','tasks','resources','sessions','recordings']) assert.match(html,new RegExp('data-workspace-section="'+section+'"'));
   assert.match(html,/aria-pressed="true"/);
   const content=get('content-sections').innerHTML;
-  assert.equal((content.match(/data-workspace-panel=/g)||[]).length,4);
+  assert.equal((content.match(/data-workspace-panel=/g)||[]).length,5);
   assert.match(content,/data-workspace-panel="resources"[^>]+hidden/);
   assert.match(content,/data-workspace-panel="recordings"[^>]+hidden/);
   assert.match(content,/Session recording/);
