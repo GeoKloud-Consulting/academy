@@ -47,7 +47,7 @@
   );
 
   window.GK_PORTAL_DB = db;
-  document.getElementById("year").textContent = new Date().getFullYear();
+  document.getElementById("year").textContent = Math.max(2027, new Date().getFullYear());
 
 function showLogin() {
   loginView.classList.remove("hidden");

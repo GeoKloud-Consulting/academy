@@ -154,7 +154,7 @@
     if(!s.cohorts?.length){s.root.innerHTML=base(s)+empty("No assigned cohorts are available.");return;}
     const header=base(s)+`<div class="perf-controls"><label for="perf-cohort">Cohort<select id="perf-cohort">${options(s.role==="administrator"?[{id:"all",name:"All cohorts"},...s.cohorts]:s.cohorts,s.cohortId,"Select cohort")}</select></label>
       ${s.report&&s.role!=="mentee"?'<button class="button-secondary" type="button" data-perf-action="export">Export performance CSV</button>':""}
-      ${s.report&&s.role!=="administrator"?`<label class="perf-check"><input type="checkbox" id="perf-reminders" ${s.report.reminders_enabled?"checked":""}> Learning email reminders</label>`:""}
+      ${s.report&&s.role!=="administrator"?`<label class="perf-check"><input type="checkbox" id="perf-reminders" ${s.report.reminders_enabled?"checked":""}> Learning reminders and class calendar invitations</label>`:""}
       </div>`;
     if(!s.report){s.root.innerHTML=header+empty("Choose a cohort to load performance.");return;}
     if(s.cohortId==="all"){s.root.innerHTML=header+allCohorts(s);return;}
@@ -234,7 +234,7 @@
       }else if(el.id==="perf-review-user"){s.reviewId=el.value;render(s);}
       else if(el.id==="perf-graduate"){s.paybackId=el.value;render(s);}
       else if(el.id==="perf-feedback-target"){s.feedbackId=el.value;render(s);}
-      else if(el.id==="perf-reminders"){const enabled=el.checked;void operation(s,async()=>{try{await rpc(s,"set_portal_learning_reminders",{p_enabled:enabled});s.report.reminders_enabled=enabled;msg(s,"Reminder preference saved.");}catch(error){el.checked=!enabled;throw error;}});}
+      else if(el.id==="perf-reminders"){const enabled=el.checked;void operation(s,async()=>{try{await rpc(s,"set_portal_learning_reminders",{p_enabled:enabled});s.report.reminders_enabled=enabled;msg(s,"Learning email preference saved.");}catch(error){el.checked=!enabled;throw error;}});}
     },{signal:controller.signal});
     root.addEventListener("input",event=>{if(event.target.id==="perf-search"&&s.report){s.search=event.target.value;const node=root.querySelector("[data-perf-learner-table]");if(node)node.innerHTML=learnerTableRows(s,s.report.learners||[]);}},{signal:controller.signal});
     root.addEventListener("submit",event=>{
