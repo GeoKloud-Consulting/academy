@@ -14,17 +14,19 @@
   <link rel="stylesheet" href="/portal/styles.css">
   <link rel="stylesheet" href="/portal/content.css?v=20261228-task-entry">
   <link rel="stylesheet" href="/portal/brand.css?v=20261228-workspace">
+  <link rel="stylesheet" href="/portal/performance.css?v=20261228-performance">
   <link rel="stylesheet" href="/portal/pwa.css?v=20261228-push">
   <script src="/portal/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/portal/pwa.js?v=20261228-pwa" defer></script>
   <script src="/portal/push.js?v=20261228-push" defer></script>
-  <script src="/portal/app.js?v=20261228-push" defer></script>
-  <script src="/portal/admin.js" defer></script>
+  <script src="/portal/app.js?v=20261228-performance" defer></script>
+  <script src="/portal/admin.js?v=20261228-performance" defer></script>
   <script src="/portal/weekly-tasks.js?v=20261228-task-entry" defer></script>
-  <script src="/portal/content.js?v=20261228-task-entry" defer></script>
+  <script src="/portal/content.js?v=20261228-performance" defer></script>
   <script src="/portal/groups.js" defer></script>
   <script src="/portal/admin-preview.js" defer></script>
+  <script src="/portal/performance.js?v=20261228-performance" defer></script>
   <script src="/portal/chat.js?v=20261228-mentor-privacy" defer></script>
 </head>
 <body>
@@ -98,6 +100,7 @@
           <button type="button" class="admin-nav-link" data-admin-view="programmes">Programmes</button>
           <button type="button" class="admin-nav-link" data-admin-view="cohorts">Cohorts</button>
           <button type="button" class="admin-nav-link" data-admin-view="learning">Learning workspace</button>
+          <button type="button" class="admin-nav-link" data-admin-view="performance">Performance &amp; accountability</button>
           <button type="button" class="admin-nav-link" data-admin-view="users">User management</button>
           <button type="button" class="admin-nav-link" data-admin-view="groups">Mentor groups</button>
         </div>
@@ -119,6 +122,7 @@
     <button type="button" class="admin-nav-link" data-admin-view="programmes">Programmes</button>
     <button type="button" class="admin-nav-link" data-admin-view="cohorts">Cohorts</button>
     <button type="button" class="admin-nav-link" data-admin-view="learning">Learning workspace</button>
+          <button type="button" class="admin-nav-link" data-admin-view="performance">Performance &amp; accountability</button>
     <button type="button" class="admin-nav-link" data-admin-view="users">User management</button>
     <button type="button" class="admin-nav-link" data-admin-view="groups">Mentor groups</button>
   </aside>
@@ -142,6 +146,7 @@
   <button type="button" data-open-admin-view="programmes">Manage programmes</button>
   <button type="button" data-open-admin-view="cohorts">Manage cohorts</button>
   <button type="button" data-open-admin-view="learning">Learning workspace</button>
+  <button type="button" data-open-admin-view="performance">Performance &amp; accountability</button>
   <button type="button" data-open-admin-view="users">Manage users</button>
 </div>
     </section>
@@ -231,6 +236,7 @@
   <p id="management-message" class="message" role="status" aria-live="polite"></p>
     </section>
     <section id="admin-view-learning" class="admin-view hidden"></section>
+    <section id="admin-view-performance" class="admin-view hidden"></section>
     <section id="admin-view-groups" class="admin-view hidden"><h2>Mentor group management</h2><p class="muted">Create cohort groups, assign a lead mentor and allocate enrolled mentees.</p><div class="management-card"><h3>Create a group</h3><form id="group-form" class="management-form"><label for="group-cohort">Cohort</label><select id="group-cohort" required><option value="">Select cohort</option></select><label for="group-name">Group name</label><input id="group-name" required maxlength="150"><label for="group-mentor">Lead mentor</label><select id="group-mentor" required><option value="">Select lead mentor</option></select><button type="submit">Create group</button></form></div><div class="management-card"><h3>Assign a mentee</h3><form id="group-member-form" class="management-form"><label for="group-member-cohort">Cohort</label><select id="group-member-cohort" required><option value="">Select cohort</option></select><label for="group-member-group">Group</label><select id="group-member-group" required><option value="">Select group</option></select><label for="group-member">Enrolled mentee</label><select id="group-member" required><option value="">Select mentee</option></select><button type="submit">Assign to group</button></form></div><p id="groups-message" class="message" role="status" aria-live="polite"></p><div class="section-heading"><h3>Existing groups</h3><button id="groups-refresh" type="button" class="button-secondary">Refresh groups</button></div><div id="groups-list" class="management-table-wrap"></div></section>
    <section id="admin-view-users" class="admin-view hidden">
   <h2>User management</h2>
@@ -319,14 +325,16 @@
 </div>
       </div>
       <div id="mentor-panel" class="role-panel hidden">
-        <nav class="learner-subnav" aria-label="Mentor workspace"><button type="button" class="active" data-learner-view="mentor-dashboard">Dashboard</button><button type="button" data-learner-view="mentor-learning">Learning workspace</button></nav>
+        <nav class="learner-subnav" aria-label="Mentor workspace"><button type="button" class="active" data-learner-view="mentor-dashboard">Dashboard</button><button type="button" data-learner-view="mentor-learning">Learning workspace</button><button type="button" data-learner-view="mentor-performance">Performance</button></nav>
         <section id="mentor-dashboard"><div class="section-heading"><div><h2>Mentor overview</h2><p class="muted">Your groups, mentees and upcoming learning activities.</p></div></div><div id="mentor-cohorts" class="record-list"></div></section>
         <section id="mentor-learning" class="hidden"></section>
+        <section id="mentor-performance" class="hidden"></section>
       </div>
       <div id="mentee-panel" class="role-panel hidden">
-        <nav class="learner-subnav" aria-label="Mentee workspace"><button type="button" class="active" data-learner-view="mentee-dashboard">Dashboard</button><button type="button" data-learner-view="mentee-learning">Learning workspace</button></nav>
+        <nav class="learner-subnav" aria-label="Mentee workspace"><button type="button" class="active" data-learner-view="mentee-dashboard">Dashboard</button><button type="button" data-learner-view="mentee-learning">Learning workspace</button><button type="button" data-learner-view="mentee-performance">My progress</button></nav>
         <section id="mentee-dashboard"><h2>My learning cohorts</h2><div id="mentee-cohorts" class="record-list"></div></section>
         <section id="mentee-learning" class="hidden"></section>
+        <section id="mentee-performance" class="hidden"></section>
       </div>
       <footer class="footer">© <span id="year"></span> GeoKloud Academy</footer>
       <nav id="pwa-mobile-nav" class="pwa-mobile-nav" aria-label="Mobile workspace navigation" hidden>

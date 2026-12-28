@@ -348,7 +348,7 @@ function showLogin() {
     const learnerLinks = document.getElementById("learner-menu-links");
     learnerLinks.classList.toggle("hidden", role === "administrator");
     learnerLinks.innerHTML = role === "mentor" || role === "mentee"
-      ? '<a href="#' + (role === "mentor" ? 'mentor-panel' : 'mentee-panel') + '">Your workspace</a>'
+      ? '<button type="button" data-learner-view="' + role + '-dashboard">Dashboard</button><button type="button" data-learner-view="' + role + '-learning">Learning workspace</button><button type="button" data-learner-view="' + role + '-performance">' + (role === "mentor" ? "Performance" : "My progress") + '</button>' 
       : '';
     document.getElementById("admin-panel").classList.toggle("hidden", role !== "administrator");
     window.dispatchEvent(
@@ -472,13 +472,11 @@ function showLogin() {
     if (!button) return;
     const view = button.dataset.learnerView;
     const prefix = view.startsWith("mentor-") ? "mentor" : "mentee";
-    const dashboard = document.getElementById(prefix + "-dashboard");
-    const learning = document.getElementById(prefix + "-learning");
-    if (!dashboard || !learning) return;
-    const showLearning = view.endsWith("-learning");
-    dashboard.classList.toggle("hidden", showLearning);
-    learning.classList.toggle("hidden", !showLearning);
-    document.querySelectorAll("#" + prefix + "-panel [data-learner-view]").forEach(item => item.classList.toggle("active", item === button));
+    if (!["dashboard","learning","performance"].some(name => view === prefix + "-" + name)) return;
+    for (const name of ["dashboard","learning","performance"]) {
+      document.getElementById(prefix + "-" + name)?.classList.toggle("hidden", view !== prefix + "-" + name);
+    }
+    document.querySelectorAll("[data-learner-view]").forEach(item => item.classList.toggle("active", item.dataset.learnerView === view));
   });
 
   document.getElementById("profile-toggle").addEventListener("click", () => {
