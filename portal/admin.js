@@ -15,6 +15,9 @@ let assignmentEditing = new Map();
 let assignmentSaving = new Set();
 let preferredAssignmentCohorts = new Map();
 let assignmentsLoaded = false;
+let expandedUserId = null;
+let userDirectoryPage = 1;
+const USER_DIRECTORY_PAGE_SIZE = 15;
 
   const $ = id => document.getElementById(id);
 
@@ -418,6 +421,9 @@ async function saveCohort(event) {
       if (authResult.error || !authResult.data.user) throw authResult.error || new Error("Administrator session could not be verified.");
       currentAdminId = authResult.data.user.id;
       users = result.users || [];
+      for (const id of assignmentEditing.keys()) {
+        if (!users.some(u => u.id === id && u.account_status === "active")) assignmentEditing.delete(id);
+      }
       assignmentsLoaded = false;
       await populateAssignmentOptions();
       await loadUserAssignments();
@@ -431,67 +437,143 @@ async function saveCohort(event) {
     }
   }
 
+  function accountRoleLabel(role) {
+    return ({administrator:"Administrator",mentor:"Mentor",mentee:"Mentee"})[role] || "Unknown role";
+  }
+
+  function accountName(user) {
+    return String(user.full_name || "").trim() || (user.role === "administrator" ? "Administrator account" : "Name not recorded");
+  }
+
+  function assignmentSummary(user) {
+    const saved = userAssignments[user.id] || [];
+    if (!assignmentsLoaded) return '<p class="muted">Assignments could not be loaded. Refresh to retry.</p>';
+    if (!saved.length) return '<p class="muted">Not assigned to a cohort.</p>';
+    return `<ul class="account-assignment-list">${saved.map(a => {
+      const cohort = cohorts.find(c => c.id === a.cohort_id);
+      const group = mentorGroups.find(g => g.id === a.group_id);
+      return `<li><strong>${escapeHTML(cohort?.name || "Cohort unavailable")}</strong>${user.role === "mentee" ? `<span>${escapeHTML(group?.name || (a.group_id ? "Group unavailable" : "No group"))}</span>` : ""}</li>`;
+    }).join("")}</ul>`;
+  }
+
+  function renderAccountAssignment(user) {
+    if (user.role === "administrator") return '<p class="muted">Not applicable.</p>';
+    const id = escapeHTML(user.id);
+    const saved = userAssignments[user.id] || [];
+    const draft = assignmentEditing.get(user.id);
+    const saving = assignmentSaving.has(user.id);
+    const canEdit = assignmentsLoaded && user.account_status === "active" && ["mentor","mentee"].includes(user.role);
+    if (!draft || !canEdit) {
+      return `${assignmentSummary(user)}
+        <button type="button" class="button-secondary account-assignment-edit" data-assignment-edit="${id}" ${canEdit ? "" : "disabled"}>${saved.length ? "Edit assignment" : "Assign"}</button>`;
+    }
+    // Build dropdown options only for the expanded account while it is being edited.
+    const cohortOptions = '<option value="">Select cohort</option>' + cohorts
+      .filter(c => c.status !== "archived" || c.id === draft.cohort_id)
+      .map(c => `<option value="${escapeHTML(c.id)}" ${draft.cohort_id === c.id ? "selected" : ""}>${escapeHTML(c.name)}${c.status === "archived" ? " (archived)" : ""}</option>`).join("");
+    const groupOptions = '<option value="">No group</option>' + mentorGroups
+      .filter(g => g.cohort_id === draft.cohort_id)
+      .map(g => `<option value="${escapeHTML(g.id)}" ${draft.group_id === g.id ? "selected" : ""}>${escapeHTML(g.name)}</option>`).join("");
+    return `${assignmentSummary(user)}
+      <div class="account-assignment-fields">
+        <div><label for="account-cohort-${id}">Cohort</label><select id="account-cohort-${id}" class="user-assignment-cohort" data-user-id="${id}" ${saving ? "disabled" : ""}>${cohortOptions}</select></div>
+        ${user.role === "mentee" ? `<div><label for="account-group-${id}">Group</label><select id="account-group-${id}" class="user-assignment-group" data-user-id="${id}" ${saving || !draft.cohort_id ? "disabled" : ""}>${groupOptions}</select></div>` : ""}
+      </div>
+      ${saved.length ? '<p class="account-assignment-note">Selecting another cohort preserves existing cohort enrolments.</p>' : ""}
+      <div class="account-actions">
+        <button type="button" data-assignment-save="${id}" ${saving || !draft.cohort_id ? "disabled" : ""}>${saving ? "Saving..." : "Save assignment"}</button>
+        <button type="button" class="button-secondary" data-assignment-cancel="${id}" ${saving ? "disabled" : ""}>Cancel</button>
+      </div>`;
+  }
+
+  function renderAccountDetails(user) {
+    const id = escapeHTML(user.id);
+    const protectedAccount = user.role === "administrator" || user.id === currentAdminId;
+    return `<div class="account-detail-grid">
+      <dl class="account-facts">
+        <div><dt>Email address</dt><dd>${escapeHTML(user.email || "Not recorded")}</dd></div>
+        <div><dt>Password status</dt><dd>${user.must_change_password ? "Change required" : "Set"}</dd></div>
+      </dl>
+      <div class="account-assignment-detail">
+        <h4>Cohort / group assignment</h4>
+        ${renderAccountAssignment(user)}
+      </div>
+    </div>
+    <div class="account-actions account-management-actions">
+      ${protectedAccount ? '<span class="muted">Protected account</span>' : `
+        <button type="button" class="button-secondary" data-user-edit="${id}">Edit profile</button>
+        <button type="button" class="button-secondary" data-user-status="${id}" data-next-status="${user.account_status === "active" ? "inactive" : "active"}">${user.account_status === "active" ? "Deactivate" : "Reactivate"}</button>
+        <button type="button" class="button-secondary account-review-delete" data-user-delete="${id}">Review deletion</button>
+      `}
+    </div>`;
+  }
+
   function renderUsers() {
     const container = $("user-list");
     const search = $("user-search").value.trim().toLowerCase();
     const role = $("user-role-filter").value;
     const status = $("user-status-filter").value;
     const filtered = users.filter(user => {
-      const matchesSearch = !search || String(user.full_name || "").toLowerCase().includes(search) || String(user.email || "").toLowerCase().includes(search);
+      const matchesSearch = !search || accountName(user).toLowerCase().includes(search) || String(user.email || "").toLowerCase().includes(search);
       return matchesSearch && (!role || user.role === role) && (!status || user.account_status === status);
     });
-    if (!filtered.length) { container.innerHTML = '<p class="muted">No matching accounts found.</p>'; return; }
-    container.innerHTML = `
-      <table class="management-table">
-        <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Assigned cohort / group</th><th>Status</th><th>Password</th><th>Actions</th></tr></thead>
-        <tbody>
-          ${filtered.map(user => {
-            const saved = userAssignments[user.id] || [];
-            const draft = assignmentEditing.get(user.id);
-            const assignment = draft || displayedAssignment(user.id);
-            const editing = !!draft;
-            const saving = assignmentSaving.has(user.id);
-            const canEdit = assignmentsLoaded && user.account_status === "active";
-            const locked = !canEdit || !editing || saving;
-            const cohortOptions = '<option value="">Select cohort</option>' + cohorts
-              .filter(c => c.status !== "archived" || c.id === assignment.cohort_id)
-              .map(c => `<option value="${escapeHTML(c.id)}" ${assignment.cohort_id === c.id ? "selected" : ""}>${escapeHTML(c.name)}${c.status === "archived" ? " (archived)" : ""}</option>`).join("");
-            const groupOptions = '<option value="">No group</option>' + mentorGroups
-              .filter(g => g.cohort_id === assignment.cohort_id)
-              .map(g => `<option value="${escapeHTML(g.id)}" ${assignment.group_id === g.id ? "selected" : ""}>${escapeHTML(g.name)}</option>`).join("");
-            const otherAssignments = saved.filter(a => a.cohort_id !== assignment.cohort_id)
-              .map(a => {
-                const cohort = cohorts.find(c => c.id === a.cohort_id);
-                const group = mentorGroups.find(g => g.id === a.group_id);
-                return `<small class="muted">${escapeHTML(cohort?.name || a.cohort_id)}${group ? " · " + escapeHTML(group.name) : ""}</small>`;
-              }).join("");
-            return `
-            <tr data-user-row="${escapeHTML(user.id)}">
-              <td><strong>${escapeHTML(user.full_name)}</strong></td>
-              <td>${escapeHTML(user.email)}</td>
-              <td>${escapeHTML(user.role)}</td>
-              <td class="user-assignment-cell">
-                ${user.role !== "administrator" ? `
-                  <select class="user-assignment-cohort" data-user-id="${escapeHTML(user.id)}" aria-label="Assigned cohort" ${locked ? "disabled" : ""}>${cohortOptions}</select>
-                  ${user.role === "mentee" ? `<select class="user-assignment-group" data-user-id="${escapeHTML(user.id)}" aria-label="Assigned group" ${locked || !assignment.cohort_id ? "disabled" : ""}>${groupOptions}</select>` : ""}
-                  ${otherAssignments}
-                  ${editing ? `<button type="button" class="button-secondary" data-assignment-save="${escapeHTML(user.id)}" ${locked ? "disabled" : ""}>${saving ? "Saving..." : "Save"}</button><button type="button" class="button-secondary" data-assignment-cancel="${escapeHTML(user.id)}" ${saving ? "disabled" : ""}>Cancel</button>` : `<button type="button" class="button-secondary" data-assignment-edit="${escapeHTML(user.id)}" ${canEdit ? "" : "disabled"}>${saved.length ? "Edit assignment" : "Assign"}</button>`}
-                  ${editing && saved.length ? '<small class="muted">Selecting another cohort preserves existing cohort enrolments.</small>' : ""}
-                ` : '<span class="muted">Not applicable</span>'}
-              </td>
-              <td>${escapeHTML(user.account_status)}</td>
-              <td>${user.must_change_password ? "Change required" : "Set"}</td>
-              <td class="action-cell">
-                ${user.role !== "administrator" && user.id !== currentAdminId ? `
-                  <button type="button" class="button-secondary" data-user-edit="${escapeHTML(user.id)}">Edit profile</button>
-                  <button type="button" class="button-secondary" data-user-status="${escapeHTML(user.id)}" data-next-status="${user.account_status === "active" ? "inactive" : "active"}">${user.account_status === "active" ? "Deactivate" : "Reactivate"}</button>
-                  <button type="button" class="button-secondary" data-user-delete="${escapeHTML(user.id)}">Review deletion</button>
-                ` : '<span class="muted">Protected account</span>'}
-              </td>
-            </tr>`;
-          }).join("")}
-        </tbody>
-      </table>`;
+    const pageCount = Math.max(1, Math.ceil(filtered.length / USER_DIRECTORY_PAGE_SIZE));
+    userDirectoryPage = Math.min(pageCount, Math.max(1, userDirectoryPage));
+    const start = (userDirectoryPage - 1) * USER_DIRECTORY_PAGE_SIZE;
+    const visible = filtered.slice(start, start + USER_DIRECTORY_PAGE_SIZE);
+    if (!visible.some(user => user.id === expandedUserId)) expandedUserId = null;
+    if (!filtered.length) {
+      container.innerHTML = '<p class="account-directory-empty">No matching accounts found.</p>';
+      return;
+    }
+
+    container.innerHTML = `<div class="account-directory-header" aria-hidden="true"><span>Name</span><span>Role</span><span>Status</span><span></span></div>
+      <ul class="account-directory-list">
+        ${visible.map(user => {
+          const id = escapeHTML(user.id);
+          const expanded = expandedUserId === user.id;
+          const state = user.account_status === "active" ? "active" : user.account_status === "inactive" ? "inactive" : "unknown";
+          const statusLabel = state === "active" ? "Active" : state === "inactive" ? "Inactive" : "Unknown";
+          return `<li class="account-directory-item${expanded ? " is-expanded" : ""}" data-user-row="${id}">
+            <button type="button" class="account-directory-toggle" id="account-toggle-${id}" data-user-expand="${id}" aria-expanded="${expanded}" aria-controls="account-details-${id}">
+              <span class="account-directory-name">${escapeHTML(accountName(user))}${assignmentEditing.has(user.id) ? '<small class="account-draft-indicator">Unsaved assignment</small>' : ""}</span>
+              <span class="account-directory-role">${escapeHTML(accountRoleLabel(user.role))}</span>
+              <span class="account-directory-status is-${state}">${statusLabel}</span>
+              <span class="account-directory-chevron" aria-hidden="true"></span>
+            </button>
+            <div class="account-directory-details" id="account-details-${id}" role="region" aria-labelledby="account-toggle-${id}" ${expanded ? "" : "hidden"}>${expanded ? renderAccountDetails(user) : ""}</div>
+          </li>`;
+        }).join("")}
+      </ul>
+      <div class="account-directory-footer">
+        <span role="status">Showing ${start + 1}–${start + visible.length} of ${filtered.length} account${filtered.length === 1 ? "" : "s"}</span>
+        ${pageCount > 1 ? `<nav class="account-pagination" aria-label="Account directory pages">
+          <button type="button" class="button-secondary" data-user-page="previous" ${userDirectoryPage === 1 ? "disabled" : ""}>Previous</button>
+          <span>Page ${userDirectoryPage} of ${pageCount}</span>
+          <button type="button" class="button-secondary" data-user-page="next" ${userDirectoryPage === pageCount ? "disabled" : ""}>Next</button>
+        </nav>` : ""}
+      </div>`;
+  }
+
+  function toggleAccountDetails(userId) {
+    if (!users.some(user => user.id === userId)) return;
+    expandedUserId = expandedUserId === userId ? null : userId;
+    renderUsers();
+    $("account-toggle-" + userId)?.focus();
+  }
+
+  function changeAccountDirectoryPage(direction) {
+    if (!["previous","next"].includes(direction)) return;
+    userDirectoryPage += direction === "next" ? 1 : -1;
+    expandedUserId = null;
+    renderUsers();
+    $("user-list").querySelector("[data-user-expand]")?.focus();
+  }
+
+  function resetAccountDirectoryFilters() {
+    userDirectoryPage = 1;
+    expandedUserId = null;
+    renderUsers();
   }
 
   async function createUser(event) {
@@ -738,10 +820,12 @@ async function saveCohort(event) {
 
   function beginAssignmentEdit(userId) {
     const user = users.find(u => u.id === userId);
-    if (!assignmentsLoaded || user?.account_status !== "active" || assignmentSaving.has(userId)) return;
+    if (!assignmentsLoaded || user?.account_status !== "active" || !["mentor","mentee"].includes(user.role) || assignmentSaving.has(userId)) return;
     if (assignmentEditing.has(userId)) return;
+    expandedUserId = userId;
     assignmentEditing.set(userId, {...displayedAssignment(userId)});
     renderUsers();
+    $("account-cohort-" + userId)?.focus();
   }
 
   function cancelAssignmentEdit(userId) {
@@ -855,13 +939,20 @@ async function saveCohort(event) {
         draft.group_id = (userAssignments[userId] || [])
           .find(a => a.cohort_id === select.value)?.group_id || null;
         renderUsers();
+        $("account-cohort-" + userId)?.focus();
       } else {
         draft.group_id = select.value || null;
       }
     });
-    $("user-search").addEventListener("input", renderUsers);
-    $("user-role-filter").addEventListener("change", renderUsers);
-    $("user-status-filter").addEventListener("change", renderUsers);
+    $("user-list").addEventListener("click", event => {
+      const button = event.target.closest("[data-user-expand], [data-user-page]");
+      if (!button || button.disabled) return;
+      if (button.dataset.userExpand) toggleAccountDetails(button.dataset.userExpand);
+      else if (button.dataset.userPage) changeAccountDirectoryPage(button.dataset.userPage);
+    });
+    $("user-search").addEventListener("input", resetAccountDirectoryFilters);
+    $("user-role-filter").addEventListener("change", resetAccountDirectoryFilters);
+    $("user-status-filter").addEventListener("change", resetAccountDirectoryFilters);
     $("user-refresh").addEventListener("click", loadUsers);
 
     $("user-delete-confirm").addEventListener("click", permanentlyDeleteUser);

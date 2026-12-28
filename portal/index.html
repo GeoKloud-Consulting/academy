@@ -16,13 +16,13 @@
   <link rel="stylesheet" href="/portal/brand.css?v=20261228-workspace">
   <link rel="stylesheet" href="/portal/performance.css?v=20261228-performance">
   <link rel="stylesheet" href="/portal/pwa.css?v=20261228-push">
-  <link rel="stylesheet" href="/portal/interface.css?v=20261228-profile-phone">
+  <link rel="stylesheet" href="/portal/interface.css?v=20261228-account-directory">
   <script src="/portal/config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/portal/pwa.js?v=20261228-pwa" defer></script>
   <script src="/portal/push.js?v=20261228-push" defer></script>
   <script src="/portal/app.js?v=20261228-lesson-attendance" defer></script>
-  <script src="/portal/admin.js?v=20261228-premium" defer></script>
+  <script src="/portal/admin.js?v=20261228-account-directory" defer></script>
   <script src="/portal/weekly-tasks.js?v=20261228-task-entry" defer></script>
   <script src="/portal/content.js?v=20261228-premium" defer></script>
   <script src="/portal/groups.js" defer></script>
@@ -257,9 +257,8 @@
 
   <div id="user-management-message" class="message" role="status" aria-live="polite"></div>
 
-  <div class="management-grid">
-    <div class="management-card">
-      <h3>Create an account</h3>
+  <details class="management-card account-create-card">
+      <summary>Create an account<span aria-hidden="true" class="account-directory-chevron"></span></summary>
       <form id="user-create-form">
         <label for="user-create-name">Full name</label>
         <input id="user-create-name" type="text" maxlength="120" required>
@@ -277,26 +276,26 @@
       </form>
 
       <div id="user-created-credentials" class="panel-note hidden" aria-live="polite"></div>
-    </div>
-  </div>
+  </details>
 
-  <div class="management-card">
+  <div class="management-card account-directory-card">
     <h3>Existing accounts</h3>
-    <div class="form-row">
-      <input id="user-search" type="search" placeholder="Search by name or email">
-      <select id="user-role-filter">
+    <div class="account-directory-filters">
+      <input id="user-search" type="search" aria-label="Search accounts by name or email" placeholder="Search by name or email">
+      <select id="user-role-filter" aria-label="Filter accounts by role">
         <option value="">All account types</option>
+        <option value="administrator">Administrators</option>
         <option value="mentor">Mentors</option>
         <option value="mentee">Mentees</option>
       </select>
-      <select id="user-status-filter">
+      <select id="user-status-filter" aria-label="Filter accounts by status">
         <option value="">All statuses</option>
         <option value="active">Active</option>
         <option value="inactive">Inactive</option>
       </select>
       <button id="user-refresh" type="button" class="button-secondary">Refresh</button>
     </div>
-    <div id="user-list" class="table-responsive">
+    <div id="user-list" class="account-directory">
       <p class="muted">User accounts will appear here.</p>
     </div>
   </div>
