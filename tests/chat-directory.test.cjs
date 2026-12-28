@@ -15,11 +15,12 @@ function getElementById(id) {
  return elements.get(id);
 }
 let opts = [
- {label:'Other Mentors · Cohort 3',room_type:'mentors_cohort',cohort_id:'c3',pinned:true},
+ {label:'Mentors only · Cohort 3',room_type:'mentors_cohort',cohort_id:'c3',pinned:true},
  {label:'Kingsley Group · Cohort 3',room_type:'group',cohort_id:'c3',group_id:'g1',pinned:false},
  {label:'Mentee One · Cohort 3',room_type:'mentor',cohort_id:'c3',peer_id:'m1',room_id:'r1',last_sender_id:'m1',last_body:'Hello',last_created_at:'2026-12-27T09:00:00Z'},
  {label:'Mentee Two · Cohort 3',room_type:'mentor',cohort_id:'c3',peer_id:'m2'},
  {label:'Administrator',room_type:'mentor_support'},
+ {label:'General Cohort Chat · Cohort 3',room_type:'cohort',cohort_id:'c3',pinned:true},
  {label:'Alex · Cohort 3',room_type:'mentor_peer',cohort_id:'c3',peer_id:'alex'},
  {label:'Alex · Cohort 4',room_type:'mentor_peer',cohort_id:'c4',peer_id:'alex'}
 ];
@@ -48,28 +49,31 @@ const ctx={window,document:{getElementById},setInterval:()=>1,clearInterval:()=>
  assert.equal(emailPreference,false);
  assert.equal(pref.checked,false);assert.equal(pref.disabled,false);
  let html=getElementById('chat-room-options').innerHTML;
- assert.ok(html.indexOf('Other Mentors')<html.indexOf('Mentee One'));
- assert.ok(html.includes('Other Mentors · Cohort 3'));
+ assert.ok(html.indexOf('Kingsley Group')<html.indexOf('Mentors only'));
+ assert.ok(html.indexOf('Mentors only')<html.indexOf('Mentee One'));
+ assert.ok(html.includes('Mentors only · Cohort 3'));
  assert.ok(html.includes('Kingsley Group · Cohort 3'));
  assert.ok(html.includes('<strong>Mentee One</strong>'));
- assert.ok(html.includes('<strong>Mentee Two</strong>'));
+ assert.ok(!html.includes('<strong>Mentee Two</strong>'));
  assert.ok(!html.includes('Mentee One · Cohort 3'));
  assert.ok(!html.includes('Mentee Two · Cohort 3'));
  assert.ok(html.includes('<strong>Administrator</strong>'));
- assert.ok(html.includes('Alex · Cohort 3'));
- assert.ok(html.includes('Alex · Cohort 4'));
+ assert.ok(!html.includes('Alex · Cohort 3'));
+ assert.ok(!html.includes('Alex · Cohort 4'));
+ assert.ok(getElementById('chat-new-chat').classList.contains('hidden'));
  assert.ok(!html.includes('General Cohort Chat'));
  assert.ok(!html.includes('Cohort 1'));
  getElementById('chat-search').value='mentee two';
  handlers.get('chat-search:input')();
  html=getElementById('chat-room-options').innerHTML;
- assert.ok(html.includes('Mentee Two'));assert.ok(!html.includes('Mentee One'));
+ assert.ok(!html.includes('Mentee Two'));assert.ok(!html.includes('Mentee One'));
  getElementById('chat-search').value='';
+ handlers.get('chat-search:input')();
  handlers.get('chat-new-chat:click')();
  html=getElementById('chat-room-options').innerHTML;
- assert.ok(!html.includes('Mentee One'));assert.ok(html.includes('Mentee Two'));
+ assert.ok(html.includes('Mentee One'));assert.ok(!html.includes('Mentee Two'));
  handlers.get('chat-new-chat:click')();
- handlers.get('chat-room-options:click')({target:{closest:()=>({dataset:{chatOption:'1'}})}});
+ handlers.get('chat-room-options:click')({target:{closest:()=>({dataset:{chatOption:'3'}})}});
  await new Promise(resolve=>setImmediate(resolve));
  const args=rpcCalls.find(x=>x.name==='get_or_create_chat_room').args;
  assert.equal(getElementById('chat-room-title').textContent,'Mentee One');
@@ -83,7 +87,8 @@ const ctx={window,document:{getElementById},setInterval:()=>1,clearInterval:()=>
   {label:'Group B · Cohort 3',room_type:'group',cohort_id:'c3',group_id:'g1'},
   {label:'Kingsley · Cohort 3',room_type:'mentor',cohort_id:'c3',peer_id:'mentor1'},
   {label:'Mentee Two · Cohort 3',room_type:'mentee_peer',cohort_id:'c3',peer_id:'mentee2'},
-  {label:'Administrator',room_type:'admin_support'}
+  {label:'Administrator',room_type:'admin_support'},
+  {label:'Mentors only · Cohort 3',room_type:'mentors_cohort',cohort_id:'c3',room_id:'forbidden',last_body:'PRIVATE MENTOR CHAT',last_created_at:'2026-12-27T10:00:00Z'}
  ];
  handlers.get('gk:portal-ready')({detail:{user,role:'mentee'}});
  handlers.get('open-chats:click')();
@@ -94,7 +99,8 @@ const ctx={window,document:{getElementById},setInterval:()=>1,clearInterval:()=>
  assert.ok(html.includes('<strong>Kingsley</strong>'));
  assert.ok(html.includes('<strong>Mentee Two</strong>'));
  assert.ok(html.includes('<strong>Administrator</strong>'));
- assert.ok(!html.includes('Other Mentors'));
+ assert.ok(!html.includes('Mentors only'));assert.ok(!html.includes('PRIVATE MENTOR CHAT'));
+ assert.ok(!getElementById('chat-new-chat').classList.contains('hidden'));
  assert.equal(pref.checked,true);assert.equal(pref.disabled,false);
  handlers.get('chat-room-options:click')({target:{closest:()=>({dataset:{chatOption:'1'}})}});
  await new Promise(resolve=>setImmediate(resolve));

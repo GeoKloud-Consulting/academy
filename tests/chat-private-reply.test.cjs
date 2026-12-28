@@ -17,8 +17,8 @@ function el(id){
  }
  return els.get(id);
 }
-const group={label:'Other Mentors · Cohort 3',room_type:'mentors_cohort',cohort_id:'c3',group_id:null,peer_id:null,pinned:true,room_id:'group'};
-const direct={label:'Samson · Cohort 3',room_type:'mentor_peer',cohort_id:'c3',group_id:null,peer_id:'samson',pinned:false,room_id:'direct'};
+const group={label:'Group A · Cohort 3',room_type:'group',cohort_id:'c3',group_id:'g1',peer_id:null,pinned:true,room_id:'group'};
+const direct={label:'Samson · Cohort 3',room_type:'mentor',cohort_id:'c3',group_id:null,peer_id:'samson',pinned:false,room_id:'direct'};
 const original={id:'original',sender_id:'samson',body:'Group question',created_at:'2026-12-27T09:00:00Z',reply_to_message_id:null};
 const own={id:'own',sender_id:'kingsley',body:'My own message',created_at:'2026-12-27T09:01:00Z',reply_to_message_id:null};
 const received=[original,own];
@@ -29,8 +29,8 @@ const db={
  async rpc(name,args){
   calls.push({name,args});
   if(name==='get_chat_email_preference')return {data:true};
-  if(name==='list_portal_chat_options')return {data:[group,direct]};
-  if(name==='get_or_create_chat_room')return {data:args.p_room_type==='mentors_cohort'?'group':'direct'};
+  if(name==='list_portal_chat_options')return {data:[group,{...direct,...(privateMessages.length?{last_created_at:privateMessages.at(-1).created_at,last_body:privateMessages.at(-1).body,last_sender_id:privateMessages.at(-1).sender_id}:{})}]};
+  if(name==='get_or_create_chat_room')return {data:args.p_room_type==='group'?'group':'direct'};
   if(name==='get_chat_sender_names')return {data:[{sender_id:'samson',full_name:'Samson'},{sender_id:'kingsley',full_name:'Kingsley'}]};
   if(name==='list_chat_private_reply_senders')return {data:[{sender_id:'samson'}]};
   if(name==='get_or_create_private_reply_room')return {data:[direct]};
@@ -53,6 +53,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
  handlers.get('gk:portal-ready')({detail:{user:{id:'kingsley'},role:'mentor'}});
  handlers.get('open-chats:click')();
  await flush();
+ assert.doesNotMatch(el('chat-room-options').innerHTML,/Samson/,'No inactive contact in mentor inbox');
  click('chat-room-options','[data-chat-option]',{chatOption:'0'});
  await flush();
  assert.match(el('chat-messages').innerHTML,/data-private-reply-message="original"/);
@@ -77,6 +78,7 @@ const flush=()=>new Promise(resolve=>setImmediate(resolve));
  assert.doesNotMatch(el('chat-messages').innerHTML,/data-private-reply-message=/);
  handlers.get('chat-back:click')();
  await flush();
+ assert.match(el('chat-room-options').innerHTML,/Samson/,'Established private conversation remains accessible');
  click('chat-room-options','[data-chat-option]',{chatOption:'0'});
  await flush();
  assert.equal(el('chat-message-input').value,'Unsent group draft');

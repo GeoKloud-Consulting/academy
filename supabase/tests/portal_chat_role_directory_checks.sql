@@ -1,4 +1,4 @@
--- Run after 20261227070000_portal_chat_role_directory.sql in the SQL editor.
+-- Run after 20261228030000_portal_chat_mentor_inbox_privacy.sql in the SQL editor.
 -- Uses existing active accounts and their assignments; no changes are retained.
 begin;
 do $$
@@ -24,7 +24,8 @@ begin
 
     if account.role='mentor' and exists (
       select 1 from public.list_portal_chat_options() d
-      where d.room_type not in ('mentors_cohort','group','mentor','mentor_support','mentor_peer')
+      where d.room_type not in ('mentors_cohort','group','mentor','mentor_support')
+        or (d.room_type='mentor' and (d.room_id is null or d.last_created_at is null))
         or (d.cohort_id is not null and not exists (
           select 1 from public.mentor_assignments a
           where a.mentor_id=account.id and a.cohort_id=d.cohort_id
@@ -57,7 +58,9 @@ begin
 
     if exists (
       select 1 from public.chat_rooms r
-      where public.can_access_chat_room(r.id) and not exists (
+      where public.can_access_chat_room(r.id)
+        and not (account.role='mentor' and r.room_type='mentor' and not exists(select 1 from public.chat_messages m where m.room_id=r.id))
+        and not exists (
         select 1 from public.list_portal_chat_options() d where d.room_id=r.id
       )
     ) then raise exception 'Room access does not match permitted chat directory'; end if;

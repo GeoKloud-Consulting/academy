@@ -1,9 +1,14 @@
 (() => {
 "use strict";
-let db,user,activeRoom=null,activeOption=null,refreshTimer=null,options=[],newChatMode=false,replyTarget=null,pinnedOpen=false,navigationToken=0;
+let db,user,role,activeRoom=null,activeOption=null,refreshTimer=null,options=[],newChatMode=false,replyTarget=null,pinnedOpen=false,navigationToken=0;
 const drafts=new Map();
 const groupKinds=new Set(["cohort","mentors_cohort","group"]);
-const cohortDirectKinds=new Set(["mentor","mentee_peer","mentor_peer"]);
+const cohortDirectKinds=new Set(["mentor","mentee_peer"]);
+const roleKinds={mentee:new Set(["cohort","group","mentor","mentee_peer","admin_support"]),mentor:new Set(["group","mentors_cohort","mentor_support","mentor"]),administrator:new Set(["cohort","mentors_cohort","group","admin_support","mentor_support"])};
+function allowedDirectoryRow(row,privateOpening=false){
+ return Boolean(roleKinds[role]?.has(row?.room_type) && (role!=="mentor" || row.room_type!=="mentor" || (row.room_id && (row.last_created_at || privateOpening))));
+}
+function syncNewChatButton(){const button=$("chat-new-chat");button.classList.toggle("hidden",role==="mentor");button.textContent="New chat";}
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const stamp=value=>{if(!value)return "";const d=new Date(value),now=new Date();return d.toDateString()===now.toDateString()?d.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}):d.toLocaleDateString([], {day:"numeric",month:"short"});};
@@ -12,7 +17,7 @@ function stopRefresh(){if(refreshTimer){clearInterval(refreshTimer);refreshTimer
 function rememberDraft(){if(activeRoom){const body=$("chat-message-input").value;if(body)drafts.set(activeRoom.id,body);else drafts.delete(activeRoom.id);}}
 function clearConversation(){navigationToken++;activeRoom=null;activeOption=null;replyTarget=null;pinnedOpen=false;stopRefresh();$("chat-messages").innerHTML="";$("chat-pinned-list").innerHTML="";$("chat-message-input").value="";renderReplyPreview();}
 function open(){
- clearConversation();options=[];newChatMode=false;$("chat-search").value="";$("chat-new-chat").textContent="New chat";renderList();
+ clearConversation();options=[];newChatMode=false;$("chat-search").value="";$("chat-new-chat").textContent="New chat";syncNewChatButton();renderList();
  $("chat-panel").classList.remove("hidden");$("chat-widget").classList.add("chat-open");$("chat-conversation-view").classList.add("hidden");$("chat-list-view").classList.remove("hidden");
  loadOptions().catch(e=>status(e.message,true));loadEmailPreference();
 }
@@ -67,7 +72,8 @@ function updateOptionLabels(){
  for(const o of options)o.label=counts.get(o.shortLabel.toLowerCase())>1?o.fullLabel:o.shortLabel;
 }
 function sortOptions(){
- options.sort((a,b)=>a.pinned===b.pinned?((new Date(b.last?.created_at||0)-new Date(a.last?.created_at||0))||((a.kind===b.kind?0:a.kind==="group"?-1:b.kind==="group"?1:0))||a.label.localeCompare(b.label)):(a.pinned?-1:1));
+ const rank={group:0,mentors_cohort:1,mentor_support:2,mentor:3};
+ options.sort((a,b)=>(role==="mentor"?(rank[a.kind]??99)-(rank[b.kind]??99):0)|| (a.pinned===b.pinned?((new Date(b.last?.created_at||0)-new Date(a.last?.created_at||0))||((a.kind===b.kind?0:a.kind==="group"?-1:b.kind==="group"?1:0))||a.label.localeCompare(b.label)):(a.pinned?-1:1)));
 }
 async function loadOptions(){
  if(!user)return;
@@ -75,13 +81,13 @@ async function loadOptions(){
  status("Loading conversations...");
  const {data,error}=await db.rpc("list_portal_chat_options");if(error)throw error;
  if(user?.id!==callerId)return;
- options=(data||[]).map(optionFromDirectory);
+ options=(data||[]).filter(row=>allowedDirectoryRow(row)).map(optionFromDirectory);
  updateOptionLabels();sortOptions();renderList();status(options.length?"":"No conversations are available yet.");
 }
 function renderList(){
  const host=$("chat-room-options");
  const query=$("chat-search").value.trim().toLowerCase();
- const visible=options.map((o,i)=>({o,i})).filter(({o})=>(!newChatMode||!o.last)&&(!query||o.fullLabel.toLowerCase().includes(query)));
+ const visible=options.map((o,i)=>({o,i})).filter(({o})=>(role!=="mentor"||o.kind!=="mentor"||Boolean(o.last))&&(!newChatMode||!o.last)&&(!query||o.fullLabel.toLowerCase().includes(query)));
  host.innerHTML=visible.length?visible.map(({o,i})=>'<button type="button" class="chat-conversation '+(activeOption===o?'active':'')+'" data-chat-option="'+i+'"><span class="chat-avatar">'+esc((o.label||"C").trim().slice(0,1).toUpperCase())+'</span><span class="chat-conversation-copy"><strong>'+esc(o.label)+'</strong><small>'+esc(o.last?(o.last.sender_id===user.id?"You: ":"")+o.last.body:"Start a conversation")+'</small></span><time>'+esc(stamp(o.last?.created_at))+'</time></button>').join("") :'<p class="muted">No matching conversations.</p>';
 }
 async function activateConversation(opt,roomId,pendingReply=null){
@@ -116,7 +122,7 @@ async function beginPrivateReply(messageId){
  const {data,error}=await db.rpc("get_or_create_private_reply_room",{p_message_id:messageId});
  if(user?.id!==callerId||activeRoom?.id!==sourceRoom||token!==navigationToken||$("chat-panel").classList.contains("hidden"))return;
  if(error)throw error;
- const row=Array.isArray(data)?data[0]:data;if(!row?.room_id)throw new Error("A private reply is not available.");
+ const row=Array.isArray(data)?data[0]:data;if(!row?.room_id||!allowedDirectoryRow(row,true)||(role==="mentor"&&row.room_type==="mentor"&&activeOption?.kind!=="group"))throw new Error("A private reply is not available.");
  const next=optionFromDirectory(row);
  let opt=options.find(o=>o.room?.id===row.room_id||o.kind===next.kind&&o.args.p_cohort_id===next.args.p_cohort_id&&o.args.p_peer_id===next.args.p_peer_id&&o.args.p_group_id===next.args.p_group_id);
  if(!opt){opt=next;options.push(opt);}else Object.assign(opt,next);
@@ -187,6 +193,7 @@ async function togglePin(messageId){
 async function sendMessage(e){
  e.preventDefault();if(!activeRoom)return status("Choose a conversation first.",true);
  const input=$("chat-message-input"),body=input.value.trim();if(!body)return;
+ if(role==="mentor"&&activeOption?.kind==="mentor"&&!activeOption.last&&!replyTarget?.private)return status("Use Reply privately on your mentee’s group message first.",true);
  const button=$("chat-compose").querySelector("button"),roomId=activeRoom.id,callerId=user.id,target=replyTarget;button.disabled=true;
  try{const payload={room_id:roomId,sender_id:callerId,body,reply_to_message_id:target?.id||null};const {error}=await db.from("chat_messages").insert(payload);if(error)throw error;if(user?.id!==callerId)return;if(activeRoom?.id!==roomId){if(drafts.get(roomId)?.trim()===body)drafts.delete(roomId);return;}if(input.value.trim()===body)input.value="";if(replyTarget===target)replyTarget=null;renderReplyPreview();await loadMessages();if(activeRoom?.id===roomId)status("Message sent.");}
  catch(err){status(err.message,true);}finally{button.disabled=false;}
@@ -195,13 +202,13 @@ function showList(){rememberDraft();clearConversation();newChatMode=false;$("cha
 function bind(){
  $("chat-email-notifications")?.addEventListener("change",saveEmailPreference);
  $("chat-search").addEventListener("input",renderList);
- $("open-chats").addEventListener("click",open);$("chat-new-chat").addEventListener("click",()=>{newChatMode=!newChatMode;$("chat-new-chat").textContent=newChatMode?"All chats":"New chat";renderList();});$("chat-close").addEventListener("click",close);$("chat-back").addEventListener("click",showList);
+ $("open-chats").addEventListener("click",open);$("chat-new-chat").addEventListener("click",()=>{if(role==="mentor")return;newChatMode=!newChatMode;$("chat-new-chat").textContent=newChatMode?"All chats":"New chat";renderList();});$("chat-close").addEventListener("click",close);$("chat-back").addEventListener("click",showList);
  $("chat-room-options").addEventListener("click",e=>{const b=e.target.closest("[data-chat-option]");if(b)selectOption(Number(b.dataset.chatOption)).catch(x=>status(x.message,true));});
  $("chat-compose").addEventListener("submit",sendMessage);
  $("chat-pinned-toggle").addEventListener("click",()=>{pinnedOpen=!pinnedOpen;$("chat-pinned-panel").classList.toggle("hidden",!pinnedOpen);});
  $("chat-pinned-list").addEventListener("click",e=>{const b=e.target.closest("[data-scroll-message]");if(b){$("chat-pinned-panel").classList.add("hidden");pinnedOpen=false;$("chat-message-"+b.dataset.scrollMessage)?.scrollIntoView({behavior:"smooth",block:"center"});}});
- $("chat-reply-preview").addEventListener("click",e=>{if(e.target.closest("#chat-cancel-reply")){replyTarget=null;renderReplyPreview();}});
+ $("chat-reply-preview").addEventListener("click",e=>{if(e.target.closest("#chat-cancel-reply")){if(role==="mentor"&&activeOption?.kind==="mentor"&&!activeOption.last&&replyTarget?.private){showList();return;}replyTarget=null;renderReplyPreview();}});
  $("chat-messages").addEventListener("click",e=>{const star=e.target.closest("[data-star-message]"),pin=e.target.closest("[data-pin-message]"),reply=e.target.closest("[data-reply-message]"),privateReply=e.target.closest("[data-private-reply-message]");const task=privateReply?beginPrivateReply(privateReply.dataset.privateReplyMessage):star?toggleStar(star.dataset.starMessage):pin?togglePin(pin.dataset.pinMessage):reply?beginReply(reply.dataset.replyMessage):null;if(task?.catch)task.catch(err=>status(err.message,true));});
 }
-window.addEventListener("gk:portal-ready",e=>{if(user&&user.id!==e.detail?.user?.id){close();resetEmailPreference();drafts.clear();options=[];renderList();}db=window.GK_PORTAL_DB;user=e.detail?.user;$("chat-widget").classList.remove("hidden");if(!window.GK_CHAT_BOUND){bind();db.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"){close();resetEmailPreference();drafts.clear();user=null;options=[];renderList();}});window.GK_CHAT_BOUND=true;}});
+window.addEventListener("gk:portal-ready",e=>{if(user&&(user.id!==e.detail?.user?.id||role!==e.detail?.role)){close();resetEmailPreference();drafts.clear();options=[];renderList();}db=window.GK_PORTAL_DB;user=e.detail?.user;role=e.detail?.role;syncNewChatButton();$("chat-widget").classList.remove("hidden");if(!window.GK_CHAT_BOUND){bind();db.auth.onAuthStateChange(event=>{if(event==="SIGNED_OUT"){close();resetEmailPreference();drafts.clear();user=null;role=null;options=[];renderList();}});window.GK_CHAT_BOUND=true;}});
 })();

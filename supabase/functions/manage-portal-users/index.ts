@@ -708,6 +708,7 @@ if (profileInsertError || !updatedProfile) {
         chat_messages_sent: await countCreatedRecords(db, "chat_messages", "sender_id", userId),
         chat_rooms_as_mentee: await countCreatedRecords(db, "chat_rooms", "mentee_id", userId),
         chat_rooms_as_mentor: await countCreatedRecords(db, "chat_rooms", "mentor_id", userId),
+        weekly_task_submissions: await countCreatedRecords(db, "weekly_task_submissions", "mentee_id", userId),
         lessons_created: await countCreatedRecords(db, "lessons", "created_by", userId),
         lessons_updated: await countCreatedRecords(db, "lessons", "updated_by", userId),
         resources_created: await countCreatedRecords(db, "learning_resources", "created_by", userId),
@@ -719,6 +720,7 @@ if (profileInsertError || !updatedProfile) {
         dependencies.groups_led +
         dependencies.groups_created +
         dependencies.group_assignments_created +
+        dependencies.weekly_task_submissions +
         dependencies.lessons_created +
         dependencies.lessons_updated +
         dependencies.resources_created +
@@ -733,7 +735,7 @@ if (profileInsertError || !updatedProfile) {
             dependencies,
             can_delete: contentDependencies === 0,
             note: contentDependencies > 0
-              ? "Reassign or preserve group responsibilities and authored learning records before deletion."
+              ? "Reassign group responsibilities or preserve authored learning and weekly task records before deletion. Deactivate an account with task history rather than deleting its private evidence."
               : "Deletion will remove this user's memberships, mentor assignments, group memberships and chat data under existing foreign-key rules. Private conversations may also be deleted.",
           },
           200,
