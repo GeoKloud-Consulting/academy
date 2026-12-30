@@ -187,9 +187,10 @@ $('campaign').onsubmit=e=>{
  e.preventDefault();
  const url=new URL($('url').value);
  if(url.protocol!=='https:'||url.username||url.password||!$('company').value.trim()){$('notice').textContent='Enter the organisation and a public HTTPS address.';return;}
- const body=['Please send a quote for a '+$('placement').value.toLowerCase()+'.','Organisation: '+$('company').value.trim(),'Official link: '+url.href,$('brief').value.trim()].join('\n');
+ const body=['Please consider this opportunity for the GeoKloud Academy Opportunities Hub.','Organisation: '+$('company').value.trim(),'Official link: '+url.href,$('brief').value.trim(),
+  $('promote').checked?'I would also like information about promotion options and pricing.':''].filter(Boolean).join('\n');
  $('send').href='mailto:geokloudconsulting@gmail.com?subject='+encodeURIComponent('Opportunities Hub · '+$('placement').value)+'&body='+encodeURIComponent(body);
- $('send').hidden=false;$('notice').textContent='Review and send from your email app. Nothing has been submitted or charged.';
+ $('send').hidden=false;$('notice').textContent='Your draft is ready. Open it in your email app and send it to GeoKloud for review.';
 };
 
 })();

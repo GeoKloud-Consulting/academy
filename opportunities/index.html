@@ -82,7 +82,7 @@
 </div>
 </header>
 
-<main id="main-content" class="hub"><div class="hub-hero"><div class="wrap"><div class="intro"><div><h1>Opportunities Hub</h1><p>Explore jobs, internships, scholarships and funding opportunities.</p></div><a href="#partner">Advertise an opportunity →</a></div></div></div>
+<main id="main-content" class="hub"><div class="hub-hero"><div class="wrap"><div class="intro"><div><h1>Opportunities Hub</h1><p>Explore jobs, internships, scholarships and funding opportunities.</p></div><a href="#partner">Share an opportunity →</a></div></div></div>
 <div class="wrap hub-body">
 <section class="controls" aria-label="Find opportunities">
 <label>Search<input id="query" maxlength="200" type="search" placeholder="Role, skill, organisation or country"></label>
@@ -93,10 +93,23 @@
 <div class="bar"><label><input type="checkbox" id="remote"> Remote only</label><label><input type="checkbox" id="saved"> Saved on this device <span id="savedCount"></span></label><button id="clear">Clear filters</button></div>
 <div class="bar"><h2 id="count" tabindex="-1" role="status">Loading listings…</h2><span id="fresh" role="status"></span></div>
 <div id="list" aria-busy="true"></div><nav id="pagination" class="bar" aria-label="Result pages"><button id="prev" disabled>← Previous</button><span id="page"></span><button id="next" disabled>Next →</button></nav>
-<section id="partner" class="sponsor"><div><h2>Reach candidates through GeoKloud</h2><p>Request a featured vacancy, sponsored scholarship, fellowship announcement or recruitment campaign. We review each listing before publication and label paid placements.</p></div>
-<form id="campaign"><label>Campaign type<select id="placement"><option>Featured vacancy</option><option>Sponsored scholarship</option><option>Fellowship announcement</option><option>Recruitment campaign</option></select></label>
-<label>Organisation<input required maxlength="120" id="company"></label><label>Official listing or organisation URL<input type="url" required maxlength="450" id="url" placeholder="https://"></label><label>Audience, dates and budget (optional)<textarea rows="3" id="brief" maxlength="450"></textarea></label>
-<button class="action">Prepare sponsorship enquiry</button><p id="notice" role="status"></p><a id="send" hidden>Open email draft →</a></form></section></div></main>
+<section id="partner" class="sponsor">
+<div>
+<h2>Share an opportunity with our community</h2>
+<p>Know of a role, scholarship or programme that could open doors for someone? Send us the official link. Our team reviews each submission, and standard listings are free.</p>
+<p><strong>Want to reach a wider audience?</strong> We can also help with featured listings and targeted recruitment campaigns.</p>
+</div>
+<form id="campaign">
+<label>Opportunity type<select id="placement">
+<option>Job</option><option>Internship</option><option>Scholarship</option><option>Fellowship</option><option>Grant</option><option>Mentorship</option><option>Training</option><option>Other</option>
+</select></label>
+<label>Organisation<input required maxlength="120" id="company"></label>
+<label>Official opportunity link<input type="url" required maxlength="450" id="url" placeholder="https://"></label>
+<label>Who can apply and when? (optional)<textarea rows="3" id="brief" maxlength="450"></textarea></label>
+<label><input type="checkbox" id="promote"> Tell me about optional paid promotion</label>
+<button class="action">Prepare email for review</button>
+<p id="notice" role="status"></p><a id="send" hidden>Open email draft →</a>
+</form></section></div></main>
 
 <footer class="site-footer">
 <div class="wrap">
