@@ -22,44 +22,49 @@
 <link href="/logo.png" rel="icon" type="image/png"/>
 <link href="https://fonts.googleapis.com" rel="preconnect"/>
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="/site.css"/>
 <style>
-.course-page{--bg:#F5F7FA;--surface:#fff;--ink:#061239;--muted:#4B5B7A;--line:#D5DDEB;--accent:#0B2FA0;--accent-ink:#fff;--cyan:#2DB7E3;--head:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--body:"Inter","Segoe UI",system-ui,sans-serif}
-@media (prefers-color-scheme:dark){.course-page{--bg:#061239;--surface:#0c1f55;--ink:#E8EEFF;--muted:#9FB1D9;--line:#1F357A;--accent:#2DB7E3;--accent-ink:#061239}}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-.course-page{background:var(--bg);color:var(--ink);font:400 1rem/1.65 var(--body)}
-:where(.course-page) a:where(:not(.course-btn)){color:var(--accent)}.course-page :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.course-page{padding:0 max(1.25rem, (100% - 1000px) / 2)}
-h1,h2,h3{font-family:var(--head);line-height:1.15;margin:0 0 .6rem}
-h1{font-size:clamp(2rem,5vw,3rem);font-weight:700;letter-spacing:-.02em}h2{font-size:clamp(1.5rem,3.5vw,2rem)}h3{font-size:1.2rem}
-p{margin:0 0 1rem;max-width:62ch}.lede{font-size:1.15rem;color:var(--muted)}
-.course-hero{padding:2.5rem 0 2rem}
-.course-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.25rem;margin-top:1rem}
-.course-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.5rem;display:flex;flex-direction:column;gap:.4rem;transition:transform .2s,border-color .2s}
-.course-card:hover{transform:translateY(-3px);border-color:var(--accent)}
-.tag{font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-.course-card p{color:var(--muted);margin:0 0 .6rem}
-.course-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.8rem}
-.course-chips span{font-size:.75rem;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:100px;padding:2px 10px}
-.course-btn{display:inline-block;background:var(--accent);color:var(--accent-ink);font:600 .95rem var(--body);padding:.7rem 1.3rem;border-radius:8px;text-decoration:none;align-self:flex-start;margin-top:auto}
-.course-btn:hover{filter:brightness(1.1)}
-.course-card.soon{border-style:dashed;background:transparent}.course-card.soon:hover{transform:none;border-color:var(--line)}
-section{padding:2.5rem 0;border-top:1px solid var(--line);margin-top:2rem}
-.steps{list-style:none;counter-reset:s;padding:0;margin:1.2rem 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem}
-.steps li{counter-increment:s;border-left:4px solid var(--cyan);padding-left:1rem}
-.steps li::before{content:"Step " counter(s);display:block;font:700 .9rem var(--head);color:var(--accent);margin-bottom:.2rem}
-.steps p{color:var(--muted);margin:0}
-footer{padding:2rem 0 3rem;color:var(--muted);font-size:.92rem;border-top:1px solid var(--line)}
-@media(max-width:760px){.steps{grid-template-columns:1fr}}
-
-.vhead{margin-top:2.5rem}.vhead p{color:var(--muted)}
+.course-page{--surface:#fff;--bg:#f3f7fe;--ink:#091c44;--muted:#394e70;--accent:#124ebc;--accent-ink:white;--line:#d4e0f1;--tint:#e6efff;--link:#124ebc;background:var(--bg);color:var(--ink);line-height:1.6}
+@media(prefers-color-scheme:dark){
+.course-page{--surface:#11254a;--bg:#081632;--ink:#f6f9ff;--muted:#c4d4ee;--accent:#84dfff;--accent-ink:#061639;--line:#324b75;--tint:#1b3762;--link:#92dcff}}
+.course-page :is(h1,h2,h3){color:var(--ink);text-wrap:balance;line-height:1.2}
+.course-page p{color:var(--muted)}
+.course-page a{color:var(--link);text-underline-offset:4px}
+.course-page :focus-visible{outline:3px solid var(--link);outline-offset:4px}
+.course-page main{padding-block:clamp(2rem,5vw,4rem)}
+.course-hero h1{font-size:clamp(2.05rem,4.2vw,3.35rem);letter-spacing:-.045em}
+.course-hero p{max-width:62ch;font-size:1.08rem;margin-top:.8rem}
+.course-card{display:grid;grid-template-columns:40% 1fr;background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;margin-top:2rem;box-shadow:0 12px 35px #081c480a}
+.course-art{position:relative;background:#164960}
+.course-art svg{position:absolute;width:100%;height:100%;inset:0}
+.course-info{padding:clamp(1.35rem,3vw,2.5rem)}
+.course-info .tag{color:var(--link);font-size:.78rem;letter-spacing:.09em;font-weight:700;text-transform:uppercase}
+.course-page h2{font-size:clamp(1.55rem,2.4vw,2rem);margin-bottom:.65rem;letter-spacing:-.03em}
+.course-info h2{margin-top:.5rem}
+.course-chips{display:flex;flex-wrap:wrap;gap:.45rem;margin:1.25rem 0 1.5rem}
+.course-chips span{font-size:.83rem;background:var(--tint);padding:.28rem .72rem;border-radius:7px;font-weight:600}
+.course-page .course-btn{background:var(--accent);color:var(--accent-ink);display:inline-flex;align-items:center;gap:1.2rem;font-weight:700;text-decoration:none;padding:.8rem 1.35rem;border-radius:10px}
+.course-btn::after{content:"→";font-size:1.3rem;line-height:1}
+.course-btn:hover{filter:brightness(1.12)}
+.course-news{margin-top:1rem;font-size:.95rem}
+.course-news a{font-weight:600}
+.course-page section{margin-top:3rem;scroll-margin-top:6rem}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:1.4rem;counter-reset:step}
+.steps li{counter-increment:step;border-top:2px solid var(--line);padding-top:1.2rem}
+.steps h3{display:flex;gap:.75rem;align-items:center;font-size:1.11rem;margin-bottom:.6rem}
+.steps h3::before{content:counter(step,decimal-leading-zero);font:700 .88rem var(--body);padding:.55rem;background:var(--tint);color:var(--link);border-radius:50%}
+.course-page footer{background:#06163b;color:#e5eeff;font-size:.9rem;padding-block:1.7rem}
+.course-page footer .wrap{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:space-between}
+.course-page footer a{color:#98e4ff;overflow-wrap:anywhere}
+@media(max-width:800px){.course-card,.steps{grid-template-columns:1fr}.course-art{aspect-ratio:2.35}.course-page section{margin-top:2.25rem}.course-hero p{font-size:1rem}}
 .vfilters{display:flex;flex-wrap:wrap;gap:.5rem;margin:1.2rem 0}
 .vfilters:empty{display:none}
-.vfilters button{font:600 .82rem var(--body);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:100px;padding:.4rem 1rem;cursor:pointer}
+.vfilters button{font:600 .82rem var(--body);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:100px;min-height:44px;padding:.4rem 1rem;cursor:pointer}
 .vfilters button:hover{border-color:var(--accent)}.vfilters button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.vgrid[hidden]{display:none}
 .vgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.25rem;margin-top:1rem}
-.vcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column;transition:transform .2s,border-color .2s,box-shadow .2s}
+.course-page .vcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;text-decoration:none;color:inherit;display:flex;flex-direction:column;transition:transform .2s,border-color .2s,box-shadow .2s}
 .vcard:hover,.vcard:focus-visible{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 12px 28px rgba(11,47,160,.14)}
 .vthumb{position:relative;aspect-ratio:16/9;background:#0b1530;overflow:hidden}
 .vthumb img{width:100%;height:100%;object-fit:cover;display:block}
@@ -89,33 +94,47 @@ footer{padding:2rem 0 3rem;color:var(--muted);font-size:.92rem;border-top:1px so
 <li><a href="/projects/">Project Gallery</a></li>
 <li><a href="/alumni/">Alumni Wall</a></li></ul></li><li><a href="/opportunities/">Opportunities</a></li></ul></div></header>
 <div class="course-page">
-<main id="main-content">
+<main class="wrap" id="main-content">
 <div class="course-hero">
 <h1>Online certificate courses</h1>
 <p class="lede">Short, practical courses you can take at your own pace. Pass the section quizzes and earn a GeoKloud certificate of completion.</p>
 </div>
-<div class="course-grid">
 <article class="course-card">
+<div class="course-art" aria-hidden="true">
+<svg viewBox="0 0 420 380" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="fields" width="160" height="140" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+<path fill="#749945" d="M0 0h160v140H0z"/>
+<path fill="#b8bd61" d="M0 0h54v75H0zM106 0h54v37h-54z"/>
+<path fill="#456b38" d="M56 0h48v75H56zM0 80h90v60H0z"/>
+<path fill="#d9b477" d="M94 80h66v60H94z"/>
+<path fill="#305643" d="M106 39h54v36h-54z"/>
+<path stroke="#fff4b3" opacity=".6" stroke-width="2" d="M0 77h160M55 0v77M92 77v63M105 0v77"/>
+</pattern>
+<pattern id="grid" width="14" height="14" patternUnits="userSpaceOnUse"><path fill="none" stroke="white" opacity=".16" d="M0 14V0H14"/></pattern>
+<filter id="noise"><feTurbulence baseFrequency=".38" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="url(#fields)" d="M0 0h420v380H0z"/>
+<path stroke="#184c3c" stroke-width="108" fill="none" d="M-50 90C210 10 12 325 240 235"/>
+<path stroke="#a2cabb" stroke-width="47" fill="none" d="M-50 90C210 10 12 325 240 235"/>
+<path stroke="#16628d" stroke-width="39" fill="none" d="M-50 90C210 10 12 325 240 235"/>
+<path filter="url(#noise)" opacity=".36" d="M0 0h210v380H0z"/>
+<path fill="#82c767" d="M210 0h210v380H210z"/>
+<path fill="#f6c967" d="M210 0h126v70h-42v42h-84zM350 252h70v128h-98v-86h28zM210 322h70v58h-70z"/>
+<path fill="#167d63" d="M210 196h42v-28h28v-28h28v-28h56V98h56v84h-42v14h-28v14h-28v28h-28v28h-28v14h-56zM336 0h84v42h-84z"/>
+<path fill="#197de1" d="M210 224h42v-14h28v-28h28v-28h42v-14h70v28h-56v14h-42v28h-28v28h-28v14h-56z"/>
+<path fill="url(#grid)" d="M210 0h210v380H210z"/>
+<path stroke="white" stroke-width="3" d="M210 0v380"/>
+
+</svg></div>
+<div class="course-info">
 <span class="tag">GIS &amp; Remote Sensing</span>
-<h3>Introduction to Image Classification</h3>
+<h2>Introduction to Image Classification</h2>
 <p>Learn how satellite imagery becomes a land cover map, and how to choose the right classification technique for your question.</p>
 <div class="course-chips"><span>3 modules</span><span>3 quizzes</span><span>Optional practical</span><span>Certificate</span></div>
 <a class="course-btn" href="/course-image-classification/">View course</a>
-</article>
-<article class="course-card soon">
-<span class="tag">Coming soon</span>
-<h3>More courses on the way</h3>
-<p>We are building more certificate courses. Follow us to hear first when a new one opens.</p>
-<a class="course-btn" href="https://www.linkedin.com/company/geokloud-consulting" rel="noopener noreferrer" target="_blank">Follow on LinkedIn</a>
-</article>
-</div>
-<section class="vhead" id="videos">
-<h2>Video lessons</h2>
-<p>Watch our free lessons on YouTube. Tap a video to play it right here.</p>
-<div class="vfilters" id="vfilters"></div>
-<div class="vgrid" hidden="" id="vgrid"></div>
-<div class="vempty" id="vempty"><p>Video lessons are on their way. In the meantime, you can find our videos on our YouTube channel.</p><a class="course-btn" href="https://www.youtube.com/@GeoKloudAcademy" rel="noopener noreferrer" target="_blank">Visit our YouTube channel</a></div>
-</section>
+</div></article>
+<p class="course-news">More courses are coming. <a href="https://www.linkedin.com/company/geokloud-consulting" rel="noopener noreferrer" target="_blank">Follow GeoKloud on LinkedIn</a> for new releases.</p>
 <section>
 <h2>How it works</h2>
 <ol class="steps">
@@ -124,8 +143,15 @@ footer{padding:2rem 0 3rem;color:var(--muted);font-size:.92rem;border-top:1px so
 <li><h3>Get your certificate</h3><p>Pass all sections and we issue your certificate of completion.</p></li>
 </ol>
 </section>
+<section class="vhead" id="videos">
+<h2>Video lessons</h2>
+<p>Explore free GeoKloud Academy lessons from YouTube.</p>
+<div class="vfilters" id="vfilters"></div>
+<div class="vgrid" hidden="" id="vgrid"></div>
+<div class="vempty" id="vempty"><p>Browse the full lesson library on our YouTube channel.</p><a class="course-btn" href="https://www.youtube.com/@GeoKloudAcademy" rel="noopener noreferrer" target="_blank">Visit our YouTube channel</a></div>
+</section>
 </main>
-<footer>© 2026 GeoKloud Consulting. Questions? <a href="mailto:geokloudconsulting@gmail.com">geokloudconsulting@gmail.com</a></footer>
+<footer><div class="wrap"><span>© 2026 GeoKloud Consulting</span><span>Questions? <a href="mailto:geokloudconsulting@gmail.com">geokloudconsulting@gmail.com</a></span></div></footer>
 </div>
 <script src="../config.js"></script><script src="../videos.js"></script><script src="/site.js"></script></body>
 </html>
