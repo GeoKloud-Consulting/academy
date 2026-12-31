@@ -279,7 +279,7 @@ p{color:var(--muted)}
 .reg-details{display:grid;grid-template-columns:1fr 1fr;gap:1rem;padding:0 1.7rem 1.4rem}.reg-details>div{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:1rem}.reg-details strong{display:block;color:var(--navy);font-size:.93rem;line-height:1.5;margin-top:.35rem}.reg-note{border-top:1px solid var(--line);padding:1rem 1.7rem;margin:0;color:var(--muted);font-size:.78rem}
 @media(max-width:600px){.registration-top{align-items:flex-start;flex-direction:column;padding:1.2rem}.reg-number{width:100%;text-align:left}.reg-entity{padding:1.2rem}.reg-details{grid-template-columns:1fr;padding:0 1.2rem 1.2rem}.reg-note{padding:1rem 1.2rem}}
 
-/* Stacked brand lockup shared with the Research & Intelligence Centre */
-.brand-copy{display:flex;flex-direction:column;align-items:center;gap:.08rem;line-height:1.05;white-space:nowrap}
-.brand-copy b{font:800 1rem/1.05 var(--head);color:var(--navy)}
-.brand-copy small{font:700 .56rem/1.1 var(--body);letter-spacing:.17em;text-transform:uppercase;color:var(--blue)}
+/* Academy header lockup — match the Research & Intelligence Centre */
+.brand-copy{display:block;min-width:0;overflow-wrap:anywhere}
+.brand-copy b{display:block;font-size:1.32rem;line-height:1;letter-spacing:-.05em;color:var(--navy)}
+.brand-copy small{display:block;margin-top:5px;font-size:clamp(.7rem,.85vw,.77rem);line-height:1.2;font-weight:600;letter-spacing:.015em;color:var(--blue)}
