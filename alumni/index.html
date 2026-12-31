@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alumni Wall | GeoKloud Academy</title>
+<meta name="theme-color" content="#0B2FA0">
+<meta name="description" content="Meet the GeoKloud Academy alumni community and explore the people building their next chapter after the programme.">
+<link rel="canonical" href="https://academy.geokloudconsulting.com/alumni/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="GeoKloud Academy">
+<meta property="og:title" content="Alumni Wall | GeoKloud Academy">
+<meta property="og:description" content="Meet the GeoKloud Academy alumni community.">
+<meta property="og:url" content="https://academy.geokloudconsulting.com/alumni/">
+<meta property="og:image" content="https://academy.geokloudconsulting.com/logo.png">
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site.css">
+<style>
+.alumni-intro{max-width:760px}.alumni-tools{display:grid;grid-template-columns:minmax(220px,1fr) 220px;gap:.8rem;margin:1.5rem 0}
+.alumni-tools input,.alumni-tools select{width:100%;font:500 .95rem Inter,sans-serif;padding:.85rem 1rem;border:1.5px solid #DCE4F5;border-radius:12px;background:#fff;color:#061239}
+.alumni-tools input:focus,.alumni-tools select:focus{outline:3px solid #7FD6F2;border-color:#1E6FD9}
+.alumni-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1rem}
+.alumni-card{background:#fff;border:1px solid #DCE4F5;border-radius:18px;padding:1.3rem;display:flex;gap:1rem;align-items:flex-start;min-width:0}
+.alumni-avatar{width:54px;height:54px;flex:none;border-radius:16px;background:linear-gradient(135deg,#1E6FD9,#0B2FA0);color:#fff;display:grid;place-items:center;font:800 1rem Manrope,sans-serif}
+.alumni-card h2{font:800 1rem Manrope,sans-serif;margin:0 0 .25rem;color:#061239}
+.alumni-card p{font-size:.86rem;color:#4B5B7A;margin:.2rem 0;line-height:1.5}
+.alumni-meta{font-size:.75rem;font-weight:700;color:#1E6FD9;letter-spacing:.04em}
+.alumni-tags{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.65rem}
+.alumni-tags span{font-size:.72rem;background:#F0F5FF;color:#244477;border-radius:100px;padding:.25rem .55rem}
+.alumni-links{display:flex;gap:.8rem;flex-wrap:wrap;margin-top:.75rem;font-size:.82rem;font-weight:700}
+.alumni-links a{color:#1E6FD9;text-decoration:none}.alumni-links a:hover{text-decoration:underline}
+.alumni-empty{padding:2.5rem 1.5rem;text-align:center;background:#F5F8FF;border:1px dashed #B9C9E8;border-radius:18px}
+.alumni-empty h2{font:800 1.25rem Manrope,sans-serif;color:#061239;margin:0 0 .5rem}
+.alumni-empty p{max-width:580px;margin:.4rem auto;color:#4B5B7A}
+.alumni-count{font-size:.85rem;color:#4B5B7A;margin:.4rem 0}
+@media(max-width:900px){.alumni-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.alumni-grid{grid-template-columns:1fr}.alumni-tools{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<header class="site-nav"><div class="wrap nav-in">
+<a class="brand" href="/"><img src="/logo.png" alt="GeoKloud Consulting logo" width="40" height="40"><span>Geo<span class="k">Kloud</span></span></a>
+<button class="burger" aria-label="Open navigation menu" aria-controls="primary-navigation" aria-expanded="false"><span></span><span></span><span></span></button>
+<ul class="menu" id="primary-navigation">
+<li><a href="/">Home</a></li>
+<li class="has-sub"><button class="dd" type="button" aria-haspopup="true" aria-expanded="false">About</button><ul class="sub"><li><a href="/about/">Our Story</a></li><li><a href="/team/">Meet the Team</a></li><li><a href="/faq/">FAQ</a></li></ul></li>
+<li class="has-sub"><button class="dd" type="button" aria-haspopup="true" aria-expanded="false">Programs</button><ul class="sub"><li><a href="/academy/">Skill Acquisition Empowerment</a></li><li><a href="/mentorship/">Mentorship</a></li><li><a href="/courses/">Courses</a></li><li><a href="/consulting/">Consulting</a></li></ul></li>
+<li class="has-sub"><button class="dd" type="button" aria-haspopup="true" aria-expanded="false">Partner</button><ul class="sub"><li><a href="/partner/">Partner with Us</a></li><li><a href="/donate/">Donate</a></li></ul></li>
+<li class="has-sub active"><button class="dd" type="button" aria-haspopup="true" aria-expanded="false">Blog</button><ul class="sub"><li><a href="/news/">News</a></li><li><a href="/success-stories/">Success Stories</a></li><li><a href="/projects/">Project Gallery</a></li><li><a href="/alumni/" aria-current="page">Alumni Wall</a></li></ul></li>
+<li><a href="/opportunities/">Opportunities</a></li>
+</ul></div></header>
+<section id="main-content" class="page-hero"><div class="wrap"><div class="eyebrow">The GeoKloud community</div><h1>Alumni Wall</h1><p class="alumni-intro">A growing directory of people who have learned, built and progressed with GeoKloud Academy. Meet our alumni and follow the paths they are creating beyond the programme.</p></div></section>
+<section class="sec"><div class="wrap">
+<div class="alumni-tools" aria-label="Filter alumni"><input id="alumni-search" type="search" placeholder="Search by name, skill or role" aria-label="Search alumni"><select id="cohort-filter" aria-label="Filter by cohort"><option value="">All cohorts</option></select></div>
+<p class="alumni-count" id="alumni-count" aria-live="polite"></p>
+<div class="alumni-grid" id="alumni-grid"></div>
+<div class="alumni-empty" id="alumni-empty"><h2>Our alumni directory is taking shape.</h2><p>We are preparing profiles with alumni who have chosen to be featured. Check back as the wall grows.</p><p>Would you like to be included? <a href="mailto:geokloudconsulting@gmail.com?subject=GeoKloud%20Alumni%20Wall%20Profile">Contact GeoKloud Academy</a> to discuss your profile.</p></div>
+</div></section>
+<footer class="site-footer"><div class="wrap"><div class="f-top">
+<div><a class="brand" href="/"><img src="/logo.png" alt="" width="40" height="40"><span>Geo<span class="k">Kloud</span></span></a><p style="color:rgba(255,255,255,.6);max-width:280px">Making technology education, practical experience and professional development more accessible, worldwide.</p></div>
+<div><h4>Programs</h4><ul><li><a href="/academy/">Skill Acquisition Empowerment</a></li><li><a href="/mentorship/">Mentorship</a></li><li><a href="/courses/">Courses</a></li><li><a href="/consulting/">Consulting</a></li></ul></div>
+<div><h4>Explore</h4><ul><li><a href="/news/">News</a></li><li><a href="/success-stories/">Success Stories</a></li><li><a href="/projects/">Project Gallery</a></li><li><a href="/alumni/">Alumni Wall</a></li></ul></div>
+<div><h4>Connect</h4><ul><li><a href="https://www.linkedin.com/company/geokloud-consulting" target="_blank" rel="noopener noreferrer">LinkedIn</a></li><li><a href="https://www.youtube.com/@GeoKloudAcademy" target="_blank" rel="noopener noreferrer">YouTube</a></li><li><a href="mailto:geokloudconsulting@gmail.com">Email GeoKloud</a></li></ul></div>
+</div><div class="f-bot"><span>© 2026 GeoKloud Consulting. All rights reserved.</span></div></div></footer>
+<script src="/site.js"></script><script src="/alumni/alumni.js"></script>
+</body></html>
