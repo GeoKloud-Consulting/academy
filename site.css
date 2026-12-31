@@ -283,3 +283,4 @@ p{color:var(--muted)}
 .brand-copy{display:block;min-width:0;overflow-wrap:anywhere}
 .brand-copy b{display:block;font-size:1.32rem;line-height:1;letter-spacing:-.05em;color:var(--navy)}
 .brand-copy small{display:block;margin-top:5px;font-size:clamp(.7rem,.85vw,.77rem);line-height:1.2;font-weight:600;letter-spacing:.015em;color:var(--blue)}
+@media(max-width:980px){.brand-copy b{font-size:1.2rem}}
